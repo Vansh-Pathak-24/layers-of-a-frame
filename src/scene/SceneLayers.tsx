@@ -224,9 +224,27 @@ export function SceneLayers() {
         vertexShader: VOLUMETRIC_VERTEX,
         fragmentShader: VOLUMETRIC_FRAGMENT,
         uniforms: {
-          uIntensity: { value: 0.11 },
+          uIntensity: { value: 0.15 },
           uTime: { value: 0 },
-          uColor: { value: new THREE.Color('#b5c0bc') },
+          uColor: { value: new THREE.Color('#dce6e2') },
+        },
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        side: THREE.DoubleSide,
+      }),
+    []
+  );
+
+  const coreVolumetricMat = useMemo(
+    () =>
+      new THREE.ShaderMaterial({
+        vertexShader: VOLUMETRIC_VERTEX,
+        fragmentShader: VOLUMETRIC_FRAGMENT,
+        uniforms: {
+          uIntensity: { value: 0.07 },
+          uTime: { value: 0 },
+          uColor: { value: new THREE.Color('#eef4f1') },
         },
         transparent: true,
         depthWrite: false,
@@ -247,10 +265,10 @@ export function SceneLayers() {
     () =>
       new THREE.PointsMaterial({
         map: ashMap,
-        size: 0.048,
-        color: '#a8a59e',
+        size: 0.068,
+        color: '#d8d4cb',
         transparent: true,
-        opacity: 0.48,
+        opacity: 0.65,
         depthWrite: false,
         blending: THREE.AdditiveBlending,
         sizeAttenuation: true,
@@ -269,10 +287,10 @@ export function SceneLayers() {
     () =>
       new THREE.PointsMaterial({
         map: ashMap,
-        size: 0.16,
-        color: '#9c9992',
+        size: 0.21,
+        color: '#ccc8bf',
         transparent: true,
-        opacity: 0.22,
+        opacity: 0.34,
         depthWrite: false,
         sizeAttenuation: true,
       }),
@@ -285,6 +303,7 @@ export function SceneLayers() {
       floorMat.dispose();
       groundCatcherMat.dispose();
       volumetricMat.dispose();
+      coreVolumetricMat.dispose();
       ashGeo.dispose();
       ashMat.dispose();
       fgAshGeo.dispose();
@@ -295,6 +314,7 @@ export function SceneLayers() {
     floorMat,
     groundCatcherMat,
     volumetricMat,
+    coreVolumetricMat,
     ashGeo,
     ashMat,
     fgAshGeo,
@@ -399,6 +419,7 @@ export function SceneLayers() {
 
     // Update volumetric shader time (steady beam, zero flicker)
     volumetricMat.uniforms.uTime.value = t;
+    coreVolumetricMat.uniforms.uTime.value = t;
 
     // Stage-focused dynamic lighting envelopes
     const chairFocus = smoothstep(0.14, 0.21, p) * (1 - smoothstep(0.32, 0.38, p));
@@ -408,12 +429,15 @@ export function SceneLayers() {
 
     // Smooth stage-focused transitions
     const fadeSpeed = 1 - Math.exp(-9 * dt);
-    const targetAshOp = 0.48 + fxFocus * 0.3;
+    const targetAshOp = 0.65 + fxFocus * 0.31;
     ashMat.opacity += (targetAshOp - ashMat.opacity) * fadeSpeed;
-    const targetVol = 0.11 + lightFocus * 0.13;
+    const targetVol = 0.15 + lightFocus * 0.25;
     volumetricMat.uniforms.uIntensity.value +=
       (targetVol - volumetricMat.uniforms.uIntensity.value) * fadeSpeed;
-    const targetFgAshOp = 0.22 + fxFocus * 0.24;
+    const targetCoreVol = 0.07 + lightFocus * 0.21;
+    coreVolumetricMat.uniforms.uIntensity.value +=
+      (targetCoreVol - coreVolumetricMat.uniforms.uIntensity.value) * fadeSpeed;
+    const targetFgAshOp = 0.34 + fxFocus * 0.34;
     fgAshMat.opacity += (targetFgAshOp - fgAshMat.opacity) * fadeSpeed;
 
     if (wallLightRef.current) {
@@ -422,7 +446,7 @@ export function SceneLayers() {
       wallLightRef.current.intensity += (targetWall - wallLightRef.current.intensity) * fadeSpeed;
     }
     if (spotLightRef.current) {
-      const targetSpot = 44 + chairFocus * 38 + lightFocus * 14;
+      const targetSpot = 44 + chairFocus * 38 + lightFocus * 28;
       spotLightRef.current.intensity += (targetSpot - spotLightRef.current.intensity) * fadeSpeed;
     }
     if (rimLightRef.current) {
@@ -489,19 +513,27 @@ export function SceneLayers() {
         />
         {/* Sculpted cold slate rim/key light carving every chair contour */}
         <directionalLight ref={rimLightRef} position={[-3.2, 2.6, 1.2]} intensity={1.8} color="#b8cde0" />
-        {/* Tiny overhead lamp fixture silhouette */}
-        <mesh position={[0.08, 4.55, 0.18]}>
+        {/* Overhead lamp housing + glowing downward lens disk */}
+        <mesh position={[0.06, 4.55, 0.18]}>
           <cylinderGeometry args={[0.14, 0.26, 0.12, 16]} />
-          <meshBasicMaterial color="#b5c0bc" />
+          <meshBasicMaterial color="#1d2022" />
         </mesh>
-        {/* Wide-top diffused volumetric haze shaft (avoids pointy cartoon triangle) */}
+        <mesh position={[0.06, 4.48, 0.18]} rotation={[Math.PI / 2, 0, 0]}>
+          <circleGeometry args={[0.21, 20]} />
+          <meshBasicMaterial color="#f4f7f5" />
+        </mesh>
+        {/* Outer wide-top diffused volumetric haze shaft */}
         <mesh position={[0.06, 2.15, 0.18]} material={volumetricMat}>
           <cylinderGeometry args={[0.55, 3.1, 5.4, 32, 1, true]} />
+        </mesh>
+        {/* Tighter inner core Fresnel beam descending directly from the lens */}
+        <mesh position={[0.06, 1.95, 0.18]} material={coreVolumetricMat}>
+          <cylinderGeometry args={[0.16, 1.35, 5.2, 24, 1, true]} />
         </mesh>
       </group>
 
       {/* L05_FG: Large near-camera out-of-focus wind-blown ash */}
-      <group ref={fgRef} name="L05_FG" position={[0, 0, 2.6]}>
+      <group ref={fgRef} name="L05_FG" position={[0, 0, 2.8]}>
         <points geometry={fgAshGeo} material={fgAshMat} />
       </group>
     </group>
