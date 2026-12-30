@@ -54,12 +54,16 @@ function createAshParticles(
   yOffset: number
 ): {
   positions: Float32Array;
-  baseX: Float32Array;
+  baseY: Float32Array;
+  offsetX: Float32Array;
+  offsetY: Float32Array;
   speeds: Float32Array;
   phases: Float32Array;
 } {
   const positions = new Float32Array(count * 3);
-  const baseX = new Float32Array(count);
+  const baseY = new Float32Array(count);
+  const offsetX = new Float32Array(count);
+  const offsetY = new Float32Array(count);
   const speeds = new Float32Array(count);
   const phases = new Float32Array(count);
 
@@ -78,12 +82,14 @@ function createAshParticles(
     positions[i * 3] = x;
     positions[i * 3 + 1] = y;
     positions[i * 3 + 2] = z;
-    baseX[i] = x;
+    baseY[i] = y;
+    offsetX[i] = 0;
+    offsetY[i] = 0;
     speeds[i] = 0.08 + (fx * 0.6 + fz * 0.4) * 0.14;
     phases[i] = fy * Math.PI * 2 + i * 0.13;
   }
 
-  return { positions, baseX, speeds, phases };
+  return { positions, baseY, offsetX, offsetY, speeds, phases };
 }
 
 function targetOpacity(layerId: LayerId, soloLayer: LayerId | null): number {
@@ -160,18 +166,6 @@ export function SceneLayers({ soloLayer }: SceneLayersProps) {
     []
   );
 
-  const fgMat = useMemo(
-    () =>
-      new THREE.MeshStandardMaterial({
-        color: '#141518',
-        roughness: 0.88,
-        metalness: 0.08,
-        transparent: true,
-        opacity: 1,
-      }),
-    []
-  );
-
   const volumetricMat = useMemo(
     () =>
       new THREE.ShaderMaterial({
@@ -239,7 +233,6 @@ export function SceneLayers({ soloLayer }: SceneLayersProps) {
       floorMat.dispose();
       chairMat.dispose();
       chairShadowAccentMat.dispose();
-      fgMat.dispose();
       volumetricMat.dispose();
       ashGeo.dispose();
       ashMat.dispose();
@@ -251,7 +244,6 @@ export function SceneLayers({ soloLayer }: SceneLayersProps) {
     floorMat,
     chairMat,
     chairShadowAccentMat,
-    fgMat,
     volumetricMat,
     ashGeo,
     ashMat,
@@ -306,30 +298,55 @@ export function SceneLayers({ soloLayer }: SceneLayersProps) {
       subjectRef.current.rotation.y = Math.sin(t * 0.25) * 0.015 + sep * 0.04;
     }
 
-    // Animate drifting fallout ash (L03)
-    const ashAttr = ashGeo.getAttribute('position') as THREE.BufferAttribute;
-    const ashArr = ashAttr.array as Float32Array;
+    // Wind-blown horizontal ash drift with gentle cursor repulsion
     const velBoost = Math.min(Math.abs(sceneRef.velocity) * 0.5, 0.65);
-    for (let i = 0; i < ashData.speeds.length; i++) {
-      let y = ashArr[i * 3 + 1];
-      y -= (ashData.speeds[i] + velBoost * 0.45) * dt;
-      if (y < -0.25) y = 4.95;
-      ashArr[i * 3 + 1] = y;
-      ashArr[i * 3] = ashData.baseX[i] + Math.sin(t * 0.45 + ashData.phases[i]) * 0.18;
-    }
-    ashAttr.needsUpdate = true;
+    const cursorX = sceneRef.pointer.x * 3.4;
+    const cursorY = sceneRef.pointer.y * 1.9 + 1.15;
+    const repelRadius = 1.35;
+    const dampBack = Math.exp(-3.2 * dt);
 
-    // Animate larger foreground ash (L05)
-    const fgAttr = fgAshGeo.getAttribute('position') as THREE.BufferAttribute;
-    const fgArr = fgAttr.array as Float32Array;
-    for (let i = 0; i < fgAshData.speeds.length; i++) {
-      let y = fgArr[i * 3 + 1];
-      y -= (fgAshData.speeds[i] * 1.45 + velBoost * 0.7) * dt;
-      if (y < -0.3) y = 4.2;
-      fgArr[i * 3 + 1] = y;
-      fgArr[i * 3] = fgAshData.baseX[i] + Math.cos(t * 0.38 + fgAshData.phases[i]) * 0.22;
-    }
-    fgAttr.needsUpdate = true;
+    const updateWindParticles = (
+      geo: THREE.BufferGeometry,
+      data: typeof ashData,
+      wrapHalfX: number,
+      speedMult: number,
+      waveAmp: number
+    ) => {
+      const attr = geo.getAttribute('position') as THREE.BufferAttribute;
+      const arr = attr.array as Float32Array;
+      for (let i = 0; i < data.speeds.length; i++) {
+        // Recover underlying wind-stream X by removing previous frame's offset
+        let streamX = arr[i * 3] - data.offsetX[i];
+        streamX += (data.speeds[i] * speedMult + velBoost * 0.9) * dt;
+        if (streamX > wrapHalfX) streamX = -wrapHalfX;
+
+        const streamY = data.baseY[i] + Math.sin(t * 0.8 + data.phases[i]) * waveAmp;
+
+        // Smoothly damp previous cursor offset back to zero
+        data.offsetX[i] *= dampBack;
+        data.offsetY[i] *= dampBack;
+
+        // Push gently away from pointer in world-plane space
+        const px = streamX + data.offsetX[i];
+        const py = streamY + data.offsetY[i];
+        const dx = px - cursorX;
+        const dy = py - cursorY;
+        const distSq = dx * dx + dy * dy;
+        if (distSq < repelRadius * repelRadius && distSq > 0.0001) {
+          const dist = Math.sqrt(distSq);
+          const push = (1 - dist / repelRadius) * 2.6 * dt;
+          data.offsetX[i] += (dx / dist) * push;
+          data.offsetY[i] += (dy / dist) * push;
+        }
+
+        arr[i * 3] = streamX + data.offsetX[i];
+        arr[i * 3 + 1] = streamY + data.offsetY[i];
+      }
+      attr.needsUpdate = true;
+    };
+
+    updateWindParticles(ashGeo, ashData, 4.6, 2.2, 0.14);
+    updateWindParticles(fgAshGeo, fgAshData, 4.0, 2.9, 0.18);
 
     // Update volumetric shader time & subtle overhead flicker
     const flicker = 0.94 + 0.06 * Math.sin(t * 7.5) * Math.sin(t * 2.1);
@@ -351,7 +368,6 @@ export function SceneLayers({ soloLayer }: SceneLayersProps) {
     const targetVol = (soloLayer === 4 ? 0.42 : 0.23 * op4) * flicker;
     volumetricMat.uniforms.uIntensity.value +=
       (targetVol - volumetricMat.uniforms.uIntensity.value) * fadeSpeed;
-    fgMat.opacity += (op5 - fgMat.opacity) * fadeSpeed;
     fgAshMat.opacity += ((soloLayer === 5 ? 0.65 : 0.28 * op5) - fgAshMat.opacity) * fadeSpeed;
 
     if (spotLightRef.current) {
@@ -495,25 +511,8 @@ export function SceneLayers({ soloLayer }: SceneLayersProps) {
         </mesh>
       </group>
 
-      {/* L05_FG: Foreground dark cinema matte pillars + large near bokeh ash */}
+      {/* L05_FG: Large near out-of-focus wind-blown ash */}
       <group ref={fgRef} name="L05_FG">
-        {/* Left & right silhouetted architectural framing edges */}
-        <mesh position={[-3.05, 1.8, 1.5]} material={fgMat}>
-          <boxGeometry args={[1.3, 6.2, 0.35]} />
-        </mesh>
-        <mesh position={[3.15, 1.8, 1.5]} material={fgMat}>
-          <boxGeometry args={[1.4, 6.2, 0.35]} />
-        </mesh>
-        {/* Subtle hairline edge catchlights so the foreground plane reads cleanly during Z-split */}
-        <mesh position={[-2.39, 1.8, 1.5]}>
-          <planeGeometry args={[0.025, 6.0]} />
-          <meshBasicMaterial color="#ffffff" transparent opacity={0.18} />
-        </mesh>
-        <mesh position={[2.44, 1.8, 1.5]}>
-          <planeGeometry args={[0.025, 6.0]} />
-          <meshBasicMaterial color="#ffffff" transparent opacity={0.18} />
-        </mesh>
-        {/* Large out-of-focus foreground ash specks */}
         <points geometry={fgAshGeo} material={fgAshMat} />
       </group>
     </group>
