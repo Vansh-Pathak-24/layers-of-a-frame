@@ -35,9 +35,8 @@ export function CinemaHUD({ hudProgress }: CinemaHUDProps) {
 
   return (
     <div className="pointer-events-none fixed inset-0 z-20 overflow-hidden">
-      {/* Optical vignette + subtle grain */}
+      {/* Optical vignette */}
       <div className="cinema-vignette pointer-events-none fixed inset-0" />
-      <div className="film-grain pointer-events-none fixed inset-0" />
 
       {/* Optical slam flash */}
       <div

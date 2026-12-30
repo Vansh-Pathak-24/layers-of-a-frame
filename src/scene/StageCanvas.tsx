@@ -4,19 +4,19 @@ import * as THREE from 'three';
 import { CameraRig } from './CameraRig';
 import { LayerLabels3D } from './LayerLabels3D';
 import { SceneLayers } from './SceneLayers';
-import type { LayerId } from '../state/sceneStore';
+import type { LayerId, StageIndex } from '../state/sceneStore';
 
 interface StageCanvasProps {
   soloLayer: LayerId | null;
-  hudProgress: number;
+  activeStage: StageIndex;
 }
 
-export function StageCanvas({ soloLayer, hudProgress }: StageCanvasProps) {
+export function StageCanvas({ soloLayer, activeStage }: StageCanvasProps) {
   return (
     <div className="fixed inset-0 h-[100dvh] w-screen bg-black">
       <Canvas
         shadows
-        dpr={[1, 1.75]}
+        dpr={[1, 1.5]}
         camera={{ fov: 36, near: 0.1, far: 45, position: [0, 1.08, 5.55] }}
         gl={{
           antialias: true,
@@ -30,7 +30,7 @@ export function StageCanvas({ soloLayer, hudProgress }: StageCanvasProps) {
 
         <Suspense fallback={null}>
           <SceneLayers soloLayer={soloLayer} />
-          <LayerLabels3D soloLayer={soloLayer} hudProgress={hudProgress} />
+          <LayerLabels3D soloLayer={soloLayer} activeStage={activeStage} />
         </Suspense>
 
         <CameraRig />

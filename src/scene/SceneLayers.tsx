@@ -206,7 +206,7 @@ export function SceneLayers({ soloLayer }: SceneLayersProps) {
     []
   );
 
-  const ashData = useMemo(() => createAshParticles(460, [8.6, 5.0, 3.6], -0.2), []);
+  const ashData = useMemo(() => createAshParticles(220, [8.6, 5.0, 3.6], -0.2), []);
   const ashGeo = useMemo(() => {
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(ashData.positions, 3));
@@ -228,7 +228,7 @@ export function SceneLayers({ soloLayer }: SceneLayersProps) {
     [textures]
   );
 
-  const fgAshData = useMemo(() => createAshParticles(85, [6.6, 4.4, 1.4], -0.1), []);
+  const fgAshData = useMemo(() => createAshParticles(42, [6.6, 4.4, 1.4], -0.1), []);
   const fgAshGeo = useMemo(() => {
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(fgAshData.positions, 3));
@@ -459,10 +459,10 @@ export function SceneLayers({ soloLayer }: SceneLayersProps) {
           distance={16}
           color="#e4ebe5"
           castShadow
-          shadow-mapSize-width={2048}
-          shadow-mapSize-height={2048}
+          shadow-mapSize-width={1024}
+          shadow-mapSize-height={1024}
           shadow-bias={-0.00025}
-          shadow-radius={3}
+          shadow-radius={2}
         />
         {/* Crisp front-left rim/key light to sculpt the chair silhouette */}
         <directionalLight ref={rimLightRef} position={[-3.2, 2.6, 1.2]} intensity={1.35} color="#7b96b5" />

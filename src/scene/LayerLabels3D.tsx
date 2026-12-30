@@ -3,17 +3,16 @@ import { Html } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
 import { Minus, Plus } from 'lucide-react';
 import * as THREE from 'three';
-import { sceneRef, type LayerId } from '../state/sceneStore';
+import { sceneRef, type LayerId, type StageIndex } from '../state/sceneStore';
 
 interface LayerLabels3DProps {
   soloLayer?: LayerId | null;
-  hudProgress: number;
+  activeStage: StageIndex;
 }
 
 interface StageCardSpec {
   layerId: LayerId;
-  start: number;
-  end: number;
+  stageIndex: StageIndex;
   anchor: [number, number, number];
   code: string;
   title: string;
@@ -23,8 +22,7 @@ interface StageCardSpec {
 const STAGE_CARDS: StageCardSpec[] = [
   {
     layerId: 2,
-    start: 0.19,
-    end: 0.35,
+    stageIndex: 1,
     anchor: [-0.82, 1.05, 0],
     code: '02 / SUBJECT',
     title: 'Vintage Chair',
@@ -33,8 +31,7 @@ const STAGE_CARDS: StageCardSpec[] = [
   },
   {
     layerId: 1,
-    start: 0.38,
-    end: 0.54,
+    stageIndex: 2,
     anchor: [-0.95, 2.05, -1.6],
     code: '01 / PLATE',
     title: 'Brick Wall',
@@ -43,8 +40,7 @@ const STAGE_CARDS: StageCardSpec[] = [
   },
   {
     layerId: 4,
-    start: 0.56,
-    end: 0.72,
+    stageIndex: 3,
     anchor: [-0.95, 2.25, 0],
     code: '04 / LIGHTING',
     title: 'Key Spotlight',
@@ -53,8 +49,7 @@ const STAGE_CARDS: StageCardSpec[] = [
   },
   {
     layerId: 3,
-    start: 0.73,
-    end: 0.88,
+    stageIndex: 4,
     anchor: [0.95, 1.45, 0],
     code: '03 / PARTICLES',
     title: 'Wind Particles',
@@ -67,21 +62,17 @@ const STAGE_CARDS: StageCardSpec[] = [
  * Simple, readable click-to-expand title cards for each component stage.
  * Clicking expands/collapses the description only — it never hides or disables 3D layers.
  */
-export function LayerLabels3D({ hudProgress }: LayerLabels3DProps) {
+export function LayerLabels3D({ activeStage }: LayerLabels3DProps) {
   return (
     <>
       {STAGE_CARDS.map((card) => {
-        const isVisible = hudProgress >= card.start && hudProgress <= card.end;
-        const opacity = isVisible
-          ? Math.min(1, Math.min((hudProgress - card.start) / 0.035, (card.end - hudProgress) / 0.035))
-          : 0;
+        const isVisible = activeStage === card.stageIndex;
 
         return (
           <TrackedCard
             key={card.layerId}
             spec={card}
             visible={isVisible}
-            opacity={opacity}
           />
         );
       })}
@@ -92,10 +83,9 @@ export function LayerLabels3D({ hudProgress }: LayerLabels3DProps) {
 interface TrackedCardProps {
   spec: StageCardSpec;
   visible: boolean;
-  opacity: number;
 }
 
-function TrackedCard({ spec, visible, opacity }: TrackedCardProps) {
+function TrackedCard({ spec, visible }: TrackedCardProps) {
   const groupRef = useRef<THREE.Group>(null);
   const [expanded, setExpanded] = useState(false);
 
@@ -123,8 +113,8 @@ function TrackedCard({ spec, visible, opacity }: TrackedCardProps) {
       <Html
         center
         style={{
-          opacity,
-          transition: 'opacity 180ms cubic-bezier(0.32, 0.72, 0, 1)',
+          opacity: visible ? 1 : 0,
+          transition: 'opacity 260ms cubic-bezier(0.32, 0.72, 0, 1)',
           pointerEvents: visible ? 'auto' : 'none',
         }}
       >

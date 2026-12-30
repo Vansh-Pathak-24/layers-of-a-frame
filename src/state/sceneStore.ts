@@ -1,5 +1,6 @@
 export type LayerId = 1 | 2 | 3 | 4 | 5;
 export type ActIndex = 0 | 1 | 2 | 3;
+export type StageIndex = 0 | 1 | 2 | 3 | 4 | 5;
 export type PanelType = 'none' | 'work' | 'about' | 'book';
 
 export interface SceneLiveRef {
@@ -32,6 +33,7 @@ export const sceneRef: SceneLiveRef = {
 
 export interface UIStateSnapshot {
   activeAct: ActIndex;
+  activeStage: StageIndex;
   soloLayer: LayerId | null;
   activePanel: PanelType;
   hudProgress: number;
@@ -55,12 +57,22 @@ export function computeAct(progress: number): ActIndex {
   return 3;
 }
 
+export function computeStage(progress: number): StageIndex {
+  if (progress >= 0.92) return 5;
+  if (progress >= 0.73 && progress <= 0.88) return 4;
+  if (progress >= 0.56 && progress <= 0.72) return 3;
+  if (progress >= 0.38 && progress <= 0.54) return 2;
+  if (progress >= 0.19 && progress <= 0.35) return 1;
+  return 0;
+}
+
 type Listener = () => void;
 
 const listeners = new Set<Listener>();
 
 let state: UIStateSnapshot = {
   activeAct: 0,
+  activeStage: 0,
   soloLayer: null,
   activePanel: 'none',
   hudProgress: 0,
@@ -103,12 +115,14 @@ export function setTargetProgress(next: number) {
 
 export function syncHudProgress(progress: number) {
   const nextAct = computeAct(progress);
-  const progressChanged = Math.abs(progress - state.hudProgress) > 0.0015;
-  if (!progressChanged && nextAct === state.activeAct) return;
+  const nextStage = computeStage(progress);
+  const progressChanged = Math.abs(progress - state.hudProgress) > 0.006;
+  if (!progressChanged && nextAct === state.activeAct && nextStage === state.activeStage) return;
   state = {
     ...state,
     hudProgress: progress,
     activeAct: nextAct,
+    activeStage: nextStage,
   };
   emit();
 }

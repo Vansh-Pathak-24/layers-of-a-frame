@@ -10,7 +10,7 @@ export function App() {
 
   return (
     <main className="relative h-[100dvh] w-screen overflow-hidden bg-black text-white">
-      <StageCanvas soloLayer={ui.soloLayer} hudProgress={ui.hudProgress} />
+      <StageCanvas soloLayer={ui.soloLayer} activeStage={ui.activeStage} />
       <CinemaHUD hudProgress={ui.hudProgress} />
     </main>
   );
