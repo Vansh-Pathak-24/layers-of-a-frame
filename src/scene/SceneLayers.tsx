@@ -154,9 +154,9 @@ export function SceneLayers() {
           const nextList = origList.map((m) => {
             const cloned = m.clone();
             if (cloned instanceof THREE.MeshStandardMaterial) {
-              cloned.color.set('#5a5d61');
-              cloned.roughness = Math.max(cloned.roughness, 0.62);
-              cloned.metalness = Math.min(cloned.metalness, 0.38);
+              cloned.color.set('#9b9e9c');
+              cloned.roughness = Math.max(cloned.roughness, 0.52);
+              cloned.metalness = Math.min(cloned.metalness, 0.28);
             }
             mats.push(cloned);
             return cloned;
@@ -404,10 +404,10 @@ export function SceneLayers() {
     volumetricMat.uniforms.uTime.value = t;
 
     // Stage-focused dynamic lighting envelopes
-    const chairFocus = smoothstep(0.14, 0.24, p) * (1 - smoothstep(0.30, 0.39, p));
-    const bgFocus = smoothstep(0.34, 0.43, p) * (1 - smoothstep(0.49, 0.58, p));
-    const lightFocus = smoothstep(0.54, 0.61, p) * (1 - smoothstep(0.67, 0.75, p));
-    const fxFocus = smoothstep(0.70, 0.77, p) * (1 - smoothstep(0.83, 0.90, p));
+    const chairFocus = smoothstep(0.14, 0.21, p) * (1 - smoothstep(0.32, 0.38, p));
+    const bgFocus = smoothstep(0.35, 0.41, p) * (1 - smoothstep(0.51, 0.57, p));
+    const lightFocus = smoothstep(0.55, 0.60, p) * (1 - smoothstep(0.70, 0.76, p));
+    const fxFocus = smoothstep(0.73, 0.78, p) * (1 - smoothstep(0.86, 0.91, p));
 
     // Smooth stage-focused transitions
     const fadeSpeed = 1 - Math.exp(-9 * dt);
@@ -421,15 +421,15 @@ export function SceneLayers() {
 
     if (wallLightRef.current) {
       // Keep brick wall eerily illuminated; boost strongly on Background focus
-      const targetWall = 2.8 - chairFocus * 0.9 + bgFocus * 4.4;
+      const targetWall = 3.2 - chairFocus * 0.9 + bgFocus * 5.0;
       wallLightRef.current.intensity += (targetWall - wallLightRef.current.intensity) * fadeSpeed;
     }
     if (spotLightRef.current) {
-      const targetSpot = (34 + chairFocus * 20 + lightFocus * 12) * flicker;
+      const targetSpot = (44 + chairFocus * 38 + lightFocus * 14) * flicker;
       spotLightRef.current.intensity += (targetSpot - spotLightRef.current.intensity) * fadeSpeed;
     }
     if (rimLightRef.current) {
-      const targetRim = 1.5 + chairFocus * 1.1;
+      const targetRim = 1.8 + chairFocus * 1.6;
       rimLightRef.current.intensity += (targetRim - rimLightRef.current.intensity) * fadeSpeed;
     }
   });
@@ -447,7 +447,7 @@ export function SceneLayers() {
 
       {/* L01_BG: Cold damp brick wall + wide continuous concrete floor */}
       <group ref={bgRef} name="L01_BG">
-        <pointLight ref={wallLightRef} position={[0, 2.3, 0.75]} intensity={2.8} distance={12} decay={1.55} color="#aab6b4" />
+        <pointLight ref={wallLightRef} position={[0, 2.3, 0.75]} intensity={3.2} distance={12} decay={1.55} color="#aab6b4" />
         <mesh position={[0, 2.55, -1.65]} receiveShadow material={bgWallMat}>
           <planeGeometry args={[18, 7.2]} />
         </mesh>
@@ -478,20 +478,20 @@ export function SceneLayers() {
           ref={spotLightRef}
           position={[0.35, 4.75, 1.35]}
           target={spotTarget}
-          intensity={34}
+          intensity={44}
           angle={0.56}
           penumbra={0.92}
-          decay={1.55}
+          decay={1.5}
           distance={18}
-          color="#d7e0dc"
+          color="#dde6e2"
           castShadow
           shadow-mapSize-width={512}
           shadow-mapSize-height={512}
           shadow-bias={-0.0004}
           shadow-radius={3}
         />
-        {/* Crisp cold slate rim light carving the chair silhouette against the dark wall */}
-        <directionalLight ref={rimLightRef} position={[-3.2, 2.6, 1.2]} intensity={1.5} color="#8da8c4" />
+        {/* Sculpted cold slate rim/key light carving every chair contour */}
+        <directionalLight ref={rimLightRef} position={[-3.2, 2.6, 1.2]} intensity={1.8} color="#b8cde0" />
         {/* Tiny overhead lamp fixture silhouette */}
         <mesh position={[0.08, 4.55, 0.18]}>
           <cylinderGeometry args={[0.14, 0.26, 0.12, 16]} />
