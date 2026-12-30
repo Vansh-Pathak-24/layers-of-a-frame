@@ -1,50 +1,54 @@
 import { useEffect, useRef, useState } from 'react';
-import { sceneRef, type StageIndex } from '../state/sceneStore';
+import { sceneRef, setTargetProgress, type StageIndex } from '../state/sceneStore';
 
 interface CinemaHUDProps {
   activeStage: StageIndex;
 }
 
 interface StageCardInfo {
-  title: string;
-  hook: string;
+  titleMain: string;
+  titleItalic: string;
   description: string;
-  align: 'left' | 'right';
   desktopPos: string;
 }
 
+const PROGRESS_DETENTS: Array<{ stage: StageIndex; value: number; label: string }> = [
+  { stage: 0, value: 0.0, label: 'Opening frame' },
+  { stage: 1, value: 0.26, label: 'Rocking Chair & CRT' },
+  { stage: 2, value: 0.46, label: 'Cracked Slab & Masonry' },
+  { stage: 3, value: 0.65, label: 'Volumetric Key Shaft' },
+  { stage: 4, value: 0.82, label: 'Wind Fallout' },
+  { stage: 5, value: 1.0, label: 'Final shot' },
+];
+
 const STAGE_CARDS: Partial<Record<StageIndex, StageCardInfo>> = {
   1: {
-    title: 'Rocking Chair & CRT',
-    hook: 'Stillness humming on an empty channel.',
+    titleMain: 'Rocking Chair',
+    titleItalic: '& crt',
     description:
       'Hero subject pass isolated in Z-space — weathered wood rockers catching cold phosphor screen spill.',
-    align: 'left',
-    desktopPos: 'sm:left-[7vw] sm:top-[46vh] sm:bottom-auto sm:right-auto',
+    desktopPos: 'sm:left-[11vw] sm:top-[44vh] sm:bottom-auto sm:right-auto',
   },
   2: {
-    title: 'Cracked Slab & Masonry',
-    hook: 'Every fracture anchors the room.',
+    titleMain: 'Cracked Slab',
+    titleItalic: '& masonry',
     description:
       'Background plate pushed deep in Z-space — damp brick relief and damaged concrete floor.',
-    align: 'left',
-    desktopPos: 'sm:left-[8vw] sm:top-[28vh] sm:bottom-auto sm:right-auto',
+    desktopPos: 'sm:left-[11vw] sm:top-[28vh] sm:bottom-auto sm:right-auto',
   },
   3: {
-    title: 'Volumetric Key Shaft',
-    hook: 'One overhead beam carves the dark.',
+    titleMain: 'Volumetric',
+    titleItalic: 'key shaft',
     description:
       'Shadow-casting key pass and dual-layer GLSL haze cone tracking the subject.',
-    align: 'right',
     desktopPos: 'sm:right-[8vw] sm:top-[28vh] sm:bottom-auto sm:left-auto',
   },
   4: {
-    title: 'Wind Fallout Pass',
-    hook: 'Dead air drifting across the lens.',
+    titleMain: 'Wind',
+    titleItalic: 'fallout',
     description:
       'Multi-depth ash particulates carried across the beam and parting around your cursor.',
-    align: 'right',
-    desktopPos: 'sm:right-[8vw] sm:top-[44vh] sm:bottom-auto sm:left-auto',
+    desktopPos: 'sm:right-[8vw] sm:top-[42vh] sm:bottom-auto sm:left-auto',
   },
 };
 
@@ -55,6 +59,8 @@ export function CinemaHUD({ activeStage }: CinemaHUDProps) {
   const openTitleRef = useRef<HTMLHeadingElement>(null);
   const closeWrapRef = useRef<HTMLDivElement>(null);
   const cardParallaxRef = useRef<HTMLDivElement>(null);
+  const progressFillRef = useRef<HTMLDivElement>(null);
+  const progressNumRef = useRef<HTMLSpanElement>(null);
 
   const [expanded, setExpanded] = useState(false);
 
@@ -73,6 +79,15 @@ export function CinemaHUD({ activeStage }: CinemaHUDProps) {
       const barH = showLetterbox ? 'clamp(28px, 5.2vh, 54px)' : '0px';
       if (topBarRef.current) topBarRef.current.style.height = barH;
       if (bottomBarRef.current) bottomBarRef.current.style.height = barH;
+
+      // Update left-edge designer progress rail fill & tabular counter
+      if (progressFillRef.current) {
+        progressFillRef.current.style.transform = `scaleY(${Math.max(0, Math.min(1, p)).toFixed(4)})`;
+      }
+      if (progressNumRef.current) {
+        const pct = Math.round(Math.max(0, Math.min(1, p)) * 100);
+        progressNumRef.current.textContent = String(pct).padStart(2, '0');
+      }
 
       // Opening title zooms toward the camera and disappears through the viewer
       const t = Math.max(0, Math.min(1, p / 0.15));
@@ -111,7 +126,6 @@ export function CinemaHUD({ activeStage }: CinemaHUDProps) {
   }, []);
 
   const card = STAGE_CARDS[activeStage];
-  const isRight = card?.align === 'right';
 
   return (
     <div className="pointer-events-none fixed inset-0 z-20 overflow-hidden">
@@ -129,6 +143,49 @@ export function CinemaHUD({ activeStage }: CinemaHUDProps) {
         className="pointer-events-none fixed inset-x-0 bottom-0 bg-black transition-[height] duration-700 ease-out"
         style={{ height: 'clamp(28px, 5.2vh, 54px)' }}
       />
+
+      {/* Minimal Designer Left-Edge Vernier Progress Rail */}
+      <nav
+        aria-label="Scroll progress"
+        className="pointer-events-auto fixed left-4 top-1/2 z-30 flex -translate-y-1/2 flex-col items-center gap-3 sm:left-7"
+      >
+        <span
+          ref={progressNumRef}
+          className="font-mono text-[9px] tabular-nums tracking-[0.22em] text-white/45"
+        >
+          00
+        </span>
+
+        <div className="relative h-[132px] w-[1px] bg-white/14 sm:h-[164px]">
+          <div
+            ref={progressFillRef}
+            className="absolute inset-0 origin-top bg-white/85 will-change-transform"
+            style={{ transform: 'scaleY(0)' }}
+          />
+          {PROGRESS_DETENTS.map((d) => {
+            const isActive = activeStage === d.stage;
+            return (
+              <button
+                key={d.stage}
+                type="button"
+                onClick={() => setTargetProgress(d.value)}
+                aria-label={`Jump to ${d.label}`}
+                title={d.label}
+                className="group absolute left-0 flex h-4 w-5 -translate-x-[6px] -translate-y-1/2 cursor-pointer items-center justify-center"
+                style={{ top: `${d.value * 100}%` }}
+              >
+                <span
+                  className={`block h-[1px] transition-all duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] ${
+                    isActive
+                      ? 'w-[9px] bg-white'
+                      : 'w-[3px] bg-white/28 group-hover:w-[7px] group-hover:bg-white/75'
+                  }`}
+                />
+              </button>
+            );
+          })}
+        </div>
+      </nav>
 
       {/* Opening Display Title — raised above the chair, zooms through camera on scroll */}
       <div
@@ -159,10 +216,12 @@ export function CinemaHUD({ activeStage }: CinemaHUDProps) {
         </h2>
       </div>
 
-      {/* Eerie Floating Editorial Annotation (frameless, italic hook, pointer parallax) */}
+      {/* Editorial Stage Annotation — Instrument Serif + left-aligned Swiss axis */}
       <div
-        className={`fixed inset-x-6 bottom-12 z-30 transition-[opacity,transform] duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] sm:inset-x-auto ${
-          card ? `${card.desktopPos} pointer-events-auto translate-y-0 opacity-100` : 'pointer-events-none translate-y-2 opacity-0'
+        className={`fixed inset-x-10 bottom-12 z-30 transition-[opacity,transform] duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] sm:inset-x-auto ${
+          card
+            ? `${card.desktopPos} pointer-events-auto translate-y-0 opacity-100`
+            : 'pointer-events-none translate-y-2 opacity-0'
         }`}
       >
         <div ref={cardParallaxRef} className="will-change-transform">
@@ -171,32 +230,22 @@ export function CinemaHUD({ activeStage }: CinemaHUDProps) {
               type="button"
               onClick={() => setExpanded((prev) => !prev)}
               aria-expanded={expanded}
-              className={`group relative block w-full max-w-[265px] cursor-pointer py-1.5 [text-shadow:0_2px_18px_rgba(0,0,0,0.98)] ${
-                isRight
-                  ? 'border-l border-white/35 pl-4 text-left sm:border-l-0 sm:border-r sm:pl-0 sm:pr-4 sm:text-right'
-                  : 'border-l border-white/35 pl-4 text-left'
-              }`}
+              className="group block w-full max-w-[270px] cursor-pointer text-left [text-shadow:0_2px_20px_rgba(0,0,0,0.92)]"
             >
-              {/* Soft pulsing 4px indicator dot at the top of the hairline stem */}
-              <span
-                className={`absolute top-0 h-1.5 w-1.5 rounded-full bg-white/75 animate-pulse ${
-                  isRight ? '-left-[3.5px] sm:left-auto sm:-right-[3.5px]' : '-left-[3.5px]'
-                }`}
-              />
-
-              <div className={`flex items-center gap-3 ${isRight ? 'sm:flex-row-reverse' : ''}`}>
-                <span className="font-sans text-[15px] font-normal tracking-[0.04em] text-white transition-all duration-300 group-hover:tracking-[0.06em] sm:text-[17px]">
-                  {card.title}
+              <div className="flex items-start justify-between gap-4">
+                <span className="font-display text-[28px] font-normal leading-[0.94] tracking-[-0.015em] text-[#f4f2ed] sm:text-[34px]">
+                  {card.titleMain}{' '}
+                  <span className="italic font-normal text-[#f4f2ed]/85">{card.titleItalic}</span>
                 </span>
-                <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center text-white/70 transition-colors duration-300 group-hover:text-white">
+                <span className="mt-1 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-white/25 text-white/75 transition-colors duration-300 group-hover:border-white/60 group-hover:text-white">
                   <svg
                     viewBox="0 0 12 12"
-                    className={`h-3 w-3 transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] ${
+                    className={`h-2.5 w-2.5 transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] ${
                       expanded ? 'rotate-45' : 'rotate-0'
                     }`}
                     fill="none"
                     stroke="currentColor"
-                    strokeWidth="1.3"
+                    strokeWidth="1.25"
                     strokeLinecap="round"
                   >
                     <line x1="6" y1="1.5" x2="6" y2="10.5" />
@@ -211,17 +260,8 @@ export function CinemaHUD({ activeStage }: CinemaHUDProps) {
                 }`}
               >
                 <div className="overflow-hidden">
-                  <div
-                    className={`mt-2.5 h-[1px] w-full bg-gradient-to-r ${
-                      isRight
-                        ? 'from-white/45 via-white/15 to-transparent sm:bg-gradient-to-l'
-                        : 'from-white/45 via-white/15 to-transparent'
-                    }`}
-                  />
-                  <p className="mt-2.5 font-display text-[17px] italic font-normal leading-snug text-white/95">
-                    {card.hook}
-                  </p>
-                  <p className="mt-1.5 font-sans text-[11px] font-light leading-relaxed text-white/70">
+                  <span className="mt-3 block h-[1px] w-7 bg-white/30" />
+                  <p className="mt-2.5 max-w-[245px] font-sans text-[12px] font-light leading-[1.65] tracking-[0.01em] text-white/68">
                     {card.description}
                   </p>
                 </div>
