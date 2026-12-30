@@ -7,87 +7,86 @@ import { sceneRef } from '../state/sceneStore';
 const TMP_POS = new THREE.Vector3();
 const TMP_LOOK = new THREE.Vector3();
 
+interface CameraKeyframe {
+  t: number;
+  pos: [number, number, number];
+  look: [number, number, number];
+}
+
 /**
- * 4-Act camera choreography:
- * Act 1 (0.00 - 0.16): Locked dead-on cinema frame + subtle pointer parallax.
- * Act 2 (0.16 - 0.54): Swings off-axis so all 5 Z-separated layers read cleanly.
- * Act 3 (0.54 - 0.78): Pushes physically through the separated layer stack.
- * Act 4 (0.78 - 1.00): Snaps back front-on with a tight recoil shake on slam.
+ * Keyframed camera tour matching the sequential layer choreography:
+ *   0.00       : Locked front-on frame
+ *   0.14       : Wide camera pull-back as title zooms through the viewer
+ *   0.26       : Chair close-up (background pushed far back)
+ *   0.45       : Background brick/stone plate
+ *   0.64       : Lighting / volumetric spotlight cone
+ *   0.80       : Wind-blown fallout particles
+ *   0.93-1.00  : Return front-on & slam recoil shake
  */
+function sampleCamera(
+  keys: CameraKeyframe[],
+  p: number,
+  outPos: THREE.Vector3,
+  outLook: THREE.Vector3
+) {
+  const x = clamp01(p);
+  for (let i = 0; i < keys.length - 1; i++) {
+    const k0 = keys[i];
+    const k1 = keys[i + 1];
+    if (x >= k0.t && x <= k1.t) {
+      const local = smoothstep(k0.t, k1.t, x);
+      outPos.set(
+        THREE.MathUtils.lerp(k0.pos[0], k1.pos[0], local),
+        THREE.MathUtils.lerp(k0.pos[1], k1.pos[1], local),
+        THREE.MathUtils.lerp(k0.pos[2], k1.pos[2], local)
+      );
+      outLook.set(
+        THREE.MathUtils.lerp(k0.look[0], k1.look[0], local),
+        THREE.MathUtils.lerp(k0.look[1], k1.look[1], local),
+        THREE.MathUtils.lerp(k0.look[2], k1.look[2], local)
+      );
+      return;
+    }
+  }
+  const last = keys[keys.length - 1];
+  outPos.set(...last.pos);
+  outLook.set(...last.look);
+}
+
 export function CameraRig() {
   const { camera, size } = useThree();
-  const currentPos = useRef(new THREE.Vector3(0, 1.05, 5.6));
+  const currentPos = useRef(new THREE.Vector3(0, 1.08, 5.55));
   const currentLook = useRef(new THREE.Vector3(0, 0.92, -0.35));
 
   useFrame((_, rawDelta) => {
     const dt = Math.min(rawDelta, 0.05);
     const p = sceneRef.smoothProgress;
     const isPortrait = size.width / Math.max(size.height, 1) < 0.85;
-    const zPad = isPortrait ? 2.1 : 0;
+    const zPad = isPortrait ? 2.2 : 0;
 
-    // Base front-on framing
-    const homePos = { x: 0, y: 1.08, z: 5.55 + zPad };
-    const homeLook = { x: 0, y: 0.9, z: -0.35 };
+    const keyframes: CameraKeyframe[] = [
+      { t: 0.0, pos: [0, 1.08, 5.55 + zPad], look: [0, 0.92, -0.35] },
+      { t: 0.14, pos: [0, 1.65, 10.8 + zPad * 1.15], look: [0, 1.0, -0.8] },
+      { t: 0.26, pos: [isPortrait ? 1.15 : 1.45, 1.15, 5.85 + zPad * 0.55], look: [0, 0.72, 2.5] },
+      { t: 0.45, pos: [isPortrait ? -1.45 : -2.35, 2.05, 2.2 + zPad * 0.8], look: [0, 1.85, -5.5] },
+      { t: 0.64, pos: [isPortrait ? 2.3 : 3.65, 2.45, 6.6 + zPad * 0.7], look: [0, 2.05, 2.0] },
+      { t: 0.8, pos: [isPortrait ? -1.4 : -2.2, 1.35, 6.3 + zPad * 0.65], look: [0.2, 1.25, 3.2] },
+      { t: 0.93, pos: [0, 1.08, 5.55 + zPad], look: [0, 0.92, -0.35] },
+      { t: 1.0, pos: [0, 1.08, 5.55 + zPad], look: [0, 0.92, -0.35] },
+    ];
 
-    // Act 2 off-axis inspection angle (~26 deg right, slightly elevated)
-    const splitPos = { x: isPortrait ? 2.75 : 4.15, y: 1.72, z: 6.15 + zPad * 0.9 };
-    const splitLook = { x: 0.05, y: 1.05, z: 0.25 };
+    sampleCamera(keyframes, p, TMP_POS, TMP_LOOK);
 
-    // Act 3 fly-through inside the stack
-    const flyPos = { x: isPortrait ? 0.9 : 1.15, y: 1.24, z: 0.85 };
-    const flyLook = { x: 0, y: 0.95, z: -2.9 };
-
-    if (p < 0.16) {
-      TMP_POS.set(homePos.x, homePos.y, homePos.z);
-      TMP_LOOK.set(homeLook.x, homeLook.y, homeLook.z);
-    } else if (p < 0.54) {
-      const t = smoothstep(0.16, 0.52, p);
-      TMP_POS.set(
-        THREE.MathUtils.lerp(homePos.x, splitPos.x, t),
-        THREE.MathUtils.lerp(homePos.y, splitPos.y, t),
-        THREE.MathUtils.lerp(homePos.z, splitPos.z, t)
-      );
-      TMP_LOOK.set(
-        THREE.MathUtils.lerp(homeLook.x, splitLook.x, t),
-        THREE.MathUtils.lerp(homeLook.y, splitLook.y, t),
-        THREE.MathUtils.lerp(homeLook.z, splitLook.z, t)
-      );
-    } else if (p < 0.78) {
-      const t = smoothstep(0.54, 0.76, p);
-      TMP_POS.set(
-        THREE.MathUtils.lerp(splitPos.x, flyPos.x, t),
-        THREE.MathUtils.lerp(splitPos.y, flyPos.y, t),
-        THREE.MathUtils.lerp(splitPos.z, flyPos.z, t)
-      );
-      TMP_LOOK.set(
-        THREE.MathUtils.lerp(splitLook.x, flyLook.x, t),
-        THREE.MathUtils.lerp(splitLook.y, flyLook.y, t),
-        THREE.MathUtils.lerp(splitLook.z, flyLook.z, t)
-      );
-    } else {
-      const t = smoothstep(0.78, 0.9, p);
-      TMP_POS.set(
-        THREE.MathUtils.lerp(flyPos.x, homePos.x, t),
-        THREE.MathUtils.lerp(flyPos.y, homePos.y, t),
-        THREE.MathUtils.lerp(flyPos.z, homePos.z, t)
-      );
-      TMP_LOOK.set(
-        THREE.MathUtils.lerp(flyLook.x, homeLook.x, t),
-        THREE.MathUtils.lerp(flyLook.y, homeLook.y, t),
-        THREE.MathUtils.lerp(flyLook.z, homeLook.z, t)
-      );
-    }
-
-    // Subtle pointer parallax strongest in Act 1 & Act 4
-    const parallaxWeight = p < 0.16 ? 1 : p > 0.9 ? 1 : 0.45;
+    // Subtle pointer parallax strongest at start & locked end
+    const parallaxWeight = p < 0.12 || p > 0.93 ? 1 : 0.4;
     TMP_POS.x += sceneRef.pointer.x * 0.24 * parallaxWeight;
     TMP_POS.y += sceneRef.pointer.y * 0.12 * parallaxWeight;
 
-    // Tiny micro-shake when layers slam back into Z=0
+    // Micro-shake when layers slam shut
     if (sceneRef.shake > 0.001) {
       const s = clamp01(sceneRef.shake) * 0.095;
-      TMP_POS.x += (Math.sin(performance.now() * 0.11) * s);
-      TMP_POS.y += (Math.cos(performance.now() * 0.17) * s * 0.7);
+      TMP_POS.x += Math.sin(performance.now() * 0.11) * s;
+      TMP_POS.y += Math.cos(performance.now() * 0.17) * s * 0.7;
     }
 
     const alpha = 1 - Math.exp(-6.5 * dt);

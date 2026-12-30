@@ -26,7 +26,7 @@ export function StageCanvas({ soloLayer, hudProgress }: StageCanvasProps) {
         }}
       >
         <color attach="background" args={['#020202']} />
-        <fog attach="fog" args={['#010101', 4.5, 13.5]} />
+        <fog attach="fog" args={['#010101', 6.5, 22]} />
 
         <Suspense fallback={null}>
           <SceneLayers soloLayer={soloLayer} />

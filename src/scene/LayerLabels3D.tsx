@@ -10,32 +10,41 @@ interface LayerLabels3DProps {
   hudProgress: number;
 }
 
+const STAGE_WINDOWS: Array<{ layerId: LayerId; start: number; end: number; anchor: [number, number, number] }> = [
+  { layerId: 2, start: 0.18, end: 0.34, anchor: [0.68, 1.12, 0] },
+  { layerId: 1, start: 0.38, end: 0.54, anchor: [-1.15, 2.25, -1.6] },
+  { layerId: 4, start: 0.56, end: 0.72, anchor: [0.95, 2.45, 0] },
+  { layerId: 3, start: 0.74, end: 0.88, anchor: [-0.85, 1.45, 0] },
+];
+
 /**
- * Minimal 3D-tracked HTML callouts anchored beside each separated layer during Act 2.
- * Clicking a label solos that layer so the viewer can inspect it in isolation.
+ * Shows only the crisp 3D-tracked callout for the layer currently in focus.
  */
 export function LayerLabels3D({ soloLayer, hudProgress }: LayerLabels3DProps) {
-  const isVisible = hudProgress > 0.2 && hudProgress < 0.62;
-  const opacity = isVisible
-    ? Math.min(1, Math.min((hudProgress - 0.2) / 0.08, (0.62 - hudProgress) / 0.08))
-    : 0;
-
   return (
     <>
-      {LAYERS.map((layer) => (
-        <TrackedLabel
-          key={layer.id}
-          layerId={layer.id}
-          code={layer.code}
-          label={layer.label}
-          blendMode={layer.blendMode}
-          anchor={layer.labelAnchor}
-          isActive={soloLayer === layer.id}
-          dimmed={soloLayer !== null && soloLayer !== layer.id}
-          visible={isVisible}
-          opacity={opacity}
-        />
-      ))}
+      {STAGE_WINDOWS.map((win) => {
+        const layer = LAYERS.find((l) => l.id === win.layerId);
+        if (!layer) return null;
+
+        const isVisible = hudProgress >= win.start && hudProgress <= win.end;
+        const opacity = isVisible
+          ? Math.min(1, Math.min((hudProgress - win.start) / 0.04, (win.end - hudProgress) / 0.04))
+          : 0;
+
+        return (
+          <TrackedLabel
+            key={layer.id}
+            layerId={layer.id}
+            code={layer.code}
+            label={layer.label}
+            anchor={win.anchor}
+            isActive={soloLayer === layer.id}
+            visible={isVisible}
+            opacity={opacity}
+          />
+        );
+      })}
     </>
   );
 }
@@ -44,10 +53,8 @@ interface TrackedLabelProps {
   layerId: LayerId;
   code: string;
   label: string;
-  blendMode: string;
   anchor: [number, number, number];
   isActive: boolean;
-  dimmed: boolean;
   visible: boolean;
   opacity: number;
 }
@@ -56,10 +63,8 @@ function TrackedLabel({
   layerId,
   code,
   label,
-  blendMode,
   anchor,
   isActive,
-  dimmed,
   visible,
   opacity,
 }: TrackedLabelProps) {
@@ -67,40 +72,33 @@ function TrackedLabel({
 
   useFrame(() => {
     if (!groupRef.current) return;
-    groupRef.current.position.set(anchor[0], anchor[1], sceneRef.layerZ[layerId]);
+    groupRef.current.position.set(anchor[0], anchor[1], anchor[2] + sceneRef.layerZ[layerId]);
   });
 
   if (!visible) return <group ref={groupRef} />;
 
   return (
-    <group ref={groupRef} position={[anchor[0], anchor[1], sceneRef.layerZ[layerId]]}>
+    <group ref={groupRef} position={[anchor[0], anchor[1], anchor[2] + sceneRef.layerZ[layerId]]}>
       <Html
         center
         style={{
-          opacity: dimmed ? opacity * 0.35 : opacity,
-          transition: 'opacity 180ms ease',
+          opacity,
+          transition: 'opacity 140ms ease',
           pointerEvents: visible ? 'auto' : 'none',
         }}
       >
         <button
           type="button"
           onClick={() => setSoloLayer(layerId)}
-          className={`group flex items-center gap-1.5 whitespace-nowrap border px-2 py-1 text-left font-mono text-[9px] tracking-[0.12em] backdrop-blur-sm transition-colors cursor-pointer sm:gap-2 sm:px-2.5 sm:text-[10px] sm:tracking-[0.14em] ${
+          className={`flex items-center gap-2 whitespace-nowrap border px-2.5 py-1 text-left font-mono text-[10px] tracking-[0.14em] backdrop-blur-sm transition-colors cursor-pointer ${
             isActive
               ? 'border-white bg-white text-black'
-              : 'border-white/35 bg-black/80 text-white hover:border-white hover:bg-black/95'
+              : 'border-white/35 bg-black/80 text-white hover:border-white'
           }`}
         >
-          <span
-            className={`inline-block h-1.5 w-1.5 rounded-full ${
-              isActive ? 'bg-black' : 'bg-white/75 group-hover:bg-white'
-            }`}
-          />
+          <span className={`inline-block h-1.5 w-1.5 rounded-full ${isActive ? 'bg-black' : 'bg-white/80'}`} />
           <span className="font-medium">{code}</span>
           <span className={isActive ? 'text-black/65' : 'text-white/55'}>{label}</span>
-          <span className={`hidden md:inline ${isActive ? 'text-black/50' : 'text-white/35'}`}>
-            [{blendMode}]
-          </span>
         </button>
       </Html>
     </group>

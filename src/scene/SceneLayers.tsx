@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
-import { computeSeparationFactor, LAYERS } from './layersConfig';
+import { computeLayerZ, LAYERS } from './layersConfig';
 import { createProceduralTextures } from './proceduralTextures';
 import { sceneRef, syncHudProgress, type LayerId } from '../state/sceneStore';
 
@@ -265,13 +265,13 @@ export function SceneLayers({ soloLayer }: SceneLayersProps) {
     sceneRef.smoothProgress = prev + (sceneRef.targetProgress - prev) * lerpAlpha;
     sceneRef.velocity = (sceneRef.smoothProgress - prev) / Math.max(dt, 0.001);
 
-    // Detect crossing the slam threshold (0.84) for optical flash & micro-shake
+    // Detect crossing the slam threshold (0.92) for optical flash & micro-shake
     const p = sceneRef.smoothProgress;
-    if (sceneRef.wasBelowSlam && p >= 0.84) {
+    if (sceneRef.wasBelowSlam && p >= 0.92) {
       sceneRef.slamFlash = 1.0;
       sceneRef.shake = 1.0;
       sceneRef.wasBelowSlam = false;
-    } else if (p < 0.78) {
+    } else if (p < 0.85) {
       sceneRef.wasBelowSlam = true;
     }
     sceneRef.slamFlash = Math.max(0, sceneRef.slamFlash - dt * 3.8);
@@ -280,22 +280,22 @@ export function SceneLayers({ soloLayer }: SceneLayersProps) {
     // Sync low-frequency React UI
     syncHudProgress(p);
 
-    // Compute per-layer target Z from 4-Act separation curve
-    const sep = computeSeparationFactor(p);
+    // Compute per-layer target Z from sequential scroll tour
     const groups = [bgRef.current, subjectRef.current, fxRef.current, lightRef.current, fgRef.current];
     LAYERS.forEach((cfg, idx) => {
       const grp = groups[idx];
       if (!grp) return;
-      const targetZ = cfg.zSpread * sep;
+      const targetZ = computeLayerZ(cfg.id, p);
       // Convert per-frame mass into frame-rate independent smoothing
       const damp = 1 - Math.exp(-cfg.mass * 60 * dt);
       grp.position.z += (targetZ - grp.position.z) * damp;
       sceneRef.layerZ[cfg.id] = grp.position.z;
     });
 
-    // Subtle idle life for the hero chair during split inspection
+    // Subtle idle life for the hero chair during tour
+    const tourWeight = p > 0.1 && p < 0.9 ? 1 : 0;
     if (subjectRef.current) {
-      subjectRef.current.rotation.y = Math.sin(t * 0.25) * 0.015 + sep * 0.04;
+      subjectRef.current.rotation.y = Math.sin(t * 0.25) * 0.015 + tourWeight * 0.04;
     }
 
     // Wind-blown horizontal ash drift with gentle cursor repulsion
