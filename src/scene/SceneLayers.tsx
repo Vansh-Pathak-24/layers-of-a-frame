@@ -312,9 +312,9 @@ export function SceneLayers({ soloLayer }: SceneLayersProps) {
     const dt = Math.min(rawDelta, 0.05);
     const t = state.clock.elapsedTime;
 
-    // Smooth global progress & compute scroll velocity
+    // Smooth global progress with heavy cinematic inertia
     const prev = sceneRef.smoothProgress;
-    const lerpAlpha = 1 - Math.exp(-8.5 * dt);
+    const lerpAlpha = 1 - Math.exp(-5.8 * dt);
     sceneRef.smoothProgress = prev + (sceneRef.targetProgress - prev) * lerpAlpha;
     sceneRef.velocity = (sceneRef.smoothProgress - prev) / Math.max(dt, 0.001);
 

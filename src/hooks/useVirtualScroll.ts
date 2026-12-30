@@ -7,12 +7,12 @@ import {
   setTargetProgress,
 } from '../state/sceneStore';
 
-const WHEEL_SENSITIVITY = 0.00038;
-const TOUCH_SENSITIVITY = 0.0014;
-const KEY_STEP = 0.065;
+const WHEEL_SENSITIVITY = 0.00018;
+const TOUCH_SENSITIVITY = 0.00075;
+const KEY_STEP = 0.045;
 const DETENTS = [0.0, 0.27, 0.46, 0.64, 0.8, 1.0];
-const DETENT_RADIUS = 0.055;
-const DETENT_DELAY_MS = 180;
+const DETENT_RADIUS = 0.04;
+const DETENT_DELAY_MS = 240;
 
 export function useVirtualScroll() {
   useEffect(() => {

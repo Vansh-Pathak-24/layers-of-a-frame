@@ -74,15 +74,20 @@ export function CinemaHUD({ hudProgress }: CinemaHUDProps) {
         </div>
       )}
 
-      {/* Closing Statement after Slam */}
+      {/* Closing Display Title — matches opening Instrument Serif typography */}
       {closingOpacity > 0.005 && (
         <div
-          className="pointer-events-none fixed inset-x-0 bottom-[11vh] flex justify-center px-6 text-center transition-opacity duration-300"
-          style={{ opacity: closingOpacity }}
+          className="pointer-events-none fixed inset-0 flex items-start justify-center px-6 pt-[11vh] text-center sm:pt-[12vh]"
+          style={{
+            opacity: closingOpacity,
+            transform: `translateY(${((1 - closingOpacity) * 14).toFixed(2)}px)`,
+          }}
         >
-          <p className="font-sans text-sm font-light tracking-[0.18em] text-white/90 uppercase sm:text-base">
-            All layers make one shot.
-          </p>
+          <h2 className="font-display text-[clamp(2.8rem,9.5vw,7.8rem)] font-normal uppercase leading-[0.86] tracking-[-0.02em] text-white mix-blend-difference">
+            ALL LAYERS
+            <br />
+            <span className="italic font-normal lowercase tracking-[-0.01em] text-white/90">make one</span> SHOT
+          </h2>
         </div>
       )}
     </div>
