@@ -304,13 +304,13 @@ export function SceneLayers() {
     clone.position.set(-center.x * scale, -box.min.y * scale, -center.z * scale);
 
     const normSize = size.multiplyScalar(scale);
-    // CRT glass sits up-left of center inside the +Z recessed bezel of Television_01
+    // CRT glass sits centered inside the +Z recessed bezel of Television_01
     const screenPos: [number, number, number] = [
-      -normSize.x * 0.145,
+      -normSize.x * 0.115,
       normSize.y * 0.545,
       normSize.z * 0.5 + 0.001,
     ];
-    const screenSize: [number, number] = [normSize.x * 0.54, normSize.y * 0.63];
+    const screenSize: [number, number] = [normSize.x * 0.575, normSize.y * 0.63];
     return {
       tvModel: clone,
       tvScreenPos: screenPos,
