@@ -1,28 +1,14 @@
 import { useEffect, useRef } from 'react';
-import { ArrowDown } from 'lucide-react';
-import { LAYERS } from '../scene/layersConfig';
-import {
-  formatTimecode,
-  getActMeta,
-  sceneRef,
-  setActivePanel,
-  setSoloLayer,
-  type ActIndex,
-  type LayerId,
-  type PanelType,
-} from '../state/sceneStore';
+import { sceneRef } from '../state/sceneStore';
 
 interface CinemaHUDProps {
-  activeAct: ActIndex;
-  soloLayer: LayerId | null;
-  activePanel: PanelType;
   hudProgress: number;
 }
 
-export function CinemaHUD({ activeAct, soloLayer, activePanel, hudProgress }: CinemaHUDProps) {
+export function CinemaHUD({ hudProgress }: CinemaHUDProps) {
   const flashRef = useRef<HTMLDivElement>(null);
 
-  // Drive optical slam flash directly from mutable ref for crisp 150ms response
+  // Drive optical slam flash directly from mutable ref for crisp response
   useEffect(() => {
     let rafId = 0;
     const tick = () => {
@@ -36,13 +22,16 @@ export function CinemaHUD({ activeAct, soloLayer, activePanel, hudProgress }: Ci
     return () => cancelAnimationFrame(rafId);
   }, []);
 
-  const actMeta = getActMeta(activeAct);
-  const showLetterbox = activeAct === 0 || activeAct === 3;
-  const heroOpacity = Math.max(0, Math.min(1, 1 - hudProgress / 0.14));
-  const endCueOpacity = Math.max(0, Math.min(1, (hudProgress - 0.88) / 0.08));
+  const showLetterbox = hudProgress < 0.08 || hudProgress > 0.9;
+
+  // Title rushes straight toward the camera and fades like passing through the viewer
+  const t = Math.max(0, Math.min(1, hudProgress / 0.15));
+  const titleScale = 1 + Math.pow(t, 1.7) * 4.5;
+  const titleOpacity = Math.max(0, 1 - Math.pow(t, 1.35));
+  const titleBlur = t * 7;
 
   return (
-    <div className="pointer-events-none fixed inset-0 z-20 flex flex-col justify-between overflow-hidden">
+    <div className="pointer-events-none fixed inset-0 z-20 overflow-hidden">
       {/* Optical vignette + subtle grain */}
       <div className="cinema-vignette pointer-events-none fixed inset-0" />
       <div className="film-grain pointer-events-none fixed inset-0" />
@@ -54,7 +43,7 @@ export function CinemaHUD({ activeAct, soloLayer, activePanel, hudProgress }: Ci
         style={{ opacity: 0 }}
       />
 
-      {/* Cinematic letterbox bars (tighten at Act 1 & Act 4, retract during Z-Split/Fly-Through) */}
+      {/* Cinematic letterbox bars */}
       <div
         className="pointer-events-none fixed inset-x-0 top-0 bg-black transition-all duration-700 ease-out"
         style={{ height: showLetterbox ? 'clamp(28px, 5.2vh, 54px)' : '0px' }}
@@ -64,104 +53,23 @@ export function CinemaHUD({ activeAct, soloLayer, activePanel, hudProgress }: Ci
         style={{ height: showLetterbox ? 'clamp(28px, 5.2vh, 54px)' : '0px' }}
       />
 
-      {/* Top Navigation Bar */}
-      <header className="relative z-30 flex items-center justify-end px-4 py-4 sm:px-8 sm:py-5">
-        <nav className="pointer-events-auto flex items-center font-mono text-[10px] tracking-[0.18em] sm:text-[11px]">
-          <button
-            type="button"
-            onClick={() => setActivePanel(activePanel === 'about' ? 'none' : 'about')}
-            className={`uppercase transition-colors cursor-pointer ${
-              activePanel === 'about' ? 'text-white underline underline-offset-4' : 'text-white/60 hover:text-white'
-            }`}
+      {/* Bare Title — zooms through the camera on scroll */}
+      {titleOpacity > 0.005 && (
+        <div className="pointer-events-none fixed inset-0 flex items-center justify-center px-6 text-center">
+          <h1
+            className="font-display text-[clamp(2.4rem,9.2vw,7.4rem)] font-extrabold leading-[0.88] tracking-[-0.03em] text-white mix-blend-difference will-change-transform"
+            style={{
+              transform: `scale(${titleScale.toFixed(4)})`,
+              transformOrigin: 'center center',
+              opacity: titleOpacity,
+              filter: titleBlur > 0.05 ? `blur(${titleBlur.toFixed(2)}px)` : 'none',
+            }}
           >
-            about
-          </button>
-        </nav>
-      </header>
-
-      {/* Center Hero Title (Act 1 only) */}
-      <div
-        className="pointer-events-none fixed inset-x-0 top-[14vh] flex flex-col items-center px-6 text-center transition-transform duration-300 sm:top-[13vh]"
-        style={{
-          opacity: activePanel === 'none' ? heroOpacity : 0,
-          transform: `translateY(${-hudProgress * 95}px)`,
-        }}
-      >
-        <p className="mb-3 font-mono text-[9px] tracking-[0.34em] text-white/55 sm:text-[11px]">
-          35MM ANAMORPHIC · 5 PASS BREAKDOWN
-        </p>
-        <h1 className="font-display text-[clamp(2.4rem,9.2vw,7.4rem)] font-extrabold leading-[0.88] tracking-[-0.03em] text-white mix-blend-difference">
-          LAYERS OF
-          <br />A FRAME
-        </h1>
-        <p className="mt-4 max-w-md font-sans text-[11px] font-light tracking-[0.2em] text-white/55 uppercase sm:text-xs">
-          Invisible VFX labour, made visible.
-        </p>
-      </div>
-
-      {/* Scroll cue (Act 1) */}
-      <div
-        className="pointer-events-none fixed inset-x-0 bottom-32 flex flex-col items-center gap-2 transition-opacity sm:bottom-24"
-        style={{ opacity: activePanel === 'none' ? heroOpacity : 0 }}
-      >
-        <span className="font-mono text-[9px] tracking-[0.3em] text-white/50">SCROLL TO SPLIT</span>
-        <ArrowDown className="h-3.5 w-3.5 animate-bounce text-white/50" />
-      </div>
-
-      {/* Act 4 Completion Status */}
-      <div
-        className="pointer-events-none fixed inset-x-0 bottom-[13vh] flex flex-col items-center px-4 text-center"
-        style={{ opacity: activePanel === 'none' ? endCueOpacity : 0 }}
-      >
-        <p className="font-mono text-[10px] tracking-[0.32em] text-white/60">
-          FRAME LOCKED — 05 / 05 PASSES REASSEMBLED
-        </p>
-      </div>
-
-      {/* Bottom VFX Telemetry */}
-      <footer className="relative z-30 flex flex-col gap-3 px-4 pb-5 pt-2 sm:px-8 sm:pb-6">
-        {/* Layer Solo Controls + Timecode */}
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          {/* Timecode + Act */}
-          <div className="flex items-center gap-3 font-mono text-[10px] tracking-[0.16em] sm:gap-4 sm:text-[11px]">
-            <span className="tabular-nums text-white">{formatTimecode(hudProgress)}</span>
-            <span className="text-white/25">|</span>
-            <span className="text-white/65">
-              {actMeta.short} — <span className="text-white">{actMeta.label}</span>
-            </span>
-          </div>
-
-          {/* Layer Solo Strip */}
-          <div className="pointer-events-auto flex items-center gap-1 font-mono text-[9px] tracking-[0.14em] sm:gap-1.5 sm:text-[10px]">
-            <button
-              type="button"
-              onClick={() => setSoloLayer(null)}
-              className={`border px-2 py-1 transition-colors cursor-pointer ${
-                soloLayer === null
-                  ? 'border-white bg-white text-black'
-                  : 'border-white/20 bg-black/60 text-white/55 hover:border-white/60 hover:text-white'
-              }`}
-            >
-              ALL
-            </button>
-            {LAYERS.map((layer) => (
-              <button
-                key={layer.id}
-                type="button"
-                title={`${layer.code} — ${layer.description}`}
-                onClick={() => setSoloLayer(layer.id)}
-                className={`border px-2 py-1 transition-colors cursor-pointer ${
-                  soloLayer === layer.id
-                    ? 'border-white bg-white text-black'
-                    : 'border-white/20 bg-black/60 text-white/55 hover:border-white/60 hover:text-white'
-                }`}
-              >
-                L0{layer.id}
-              </button>
-            ))}
-          </div>
+            LAYERS OF
+            <br />A FRAME
+          </h1>
         </div>
-      </footer>
+      )}
     </div>
   );
 }
