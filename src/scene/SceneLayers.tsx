@@ -40,9 +40,9 @@ const VOLUMETRIC_FRAGMENT = /* glsl */ `
     float vertical = smoothstep(0.0, 0.25, vUv.y) * smoothstep(1.0, 0.88, vUv.y);
     float topBoost = pow(vUv.y, 1.35) * 0.65 + 0.35;
 
-    // Fresnel edge falloff so cone feels like hazy air, not plastic
+    // Soft Fresnel edge falloff so shaft feels like diffused cinema air, not a sharp cone
     float ndv = abs(dot(normalize(vNormal), normalize(vViewDir)));
-    float edge = pow(ndv, 1.85);
+    float edge = pow(ndv, 3.0);
 
     // Subtle atmospheric shimmer
     float haze = 0.9 + 0.1 * sin(vUv.y * 14.0 - uTime * 0.45) * cos(vUv.x * 8.0 + uTime * 0.25);
@@ -110,7 +110,7 @@ export function SceneLayers({ soloLayer }: SceneLayersProps) {
 
   const spotTarget = useMemo(() => {
     const obj = new THREE.Object3D();
-    obj.position.set(0, 0.55, 0);
+    obj.position.set(0, 0.35, 0.2);
     return obj;
   }, []);
 
@@ -134,15 +134,30 @@ export function SceneLayers({ soloLayer }: SceneLayersProps) {
     wallTextures.map.colorSpace = THREE.SRGBColorSpace;
   }, [wallTextures]);
 
-  // Real CC0 Poly Haven 3D chair model
+  // Real CC0 Poly Haven 3D chair model, graded to weathered dark charcoal-steel
   const { scene: rawChairScene } = useGLTF(CHAIR_MODEL_URL);
-  const chairModel = useMemo(() => {
+  const { chairModel, clonedChairMats } = useMemo(() => {
     const clone = rawChairScene.clone(true);
+    const mats: THREE.Material[] = [];
     clone.traverse((child) => {
       if ((child as THREE.Mesh).isMesh) {
         const mesh = child as THREE.Mesh;
         mesh.castShadow = true;
         mesh.receiveShadow = true;
+        if (mesh.material) {
+          const origList = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+          const nextList = origList.map((m) => {
+            const cloned = m.clone();
+            if (cloned instanceof THREE.MeshStandardMaterial) {
+              cloned.color.set('#5a5d61');
+              cloned.roughness = Math.max(cloned.roughness, 0.62);
+              cloned.metalness = Math.min(cloned.metalness, 0.38);
+            }
+            mats.push(cloned);
+            return cloned;
+          });
+          mesh.material = Array.isArray(mesh.material) ? nextList : nextList[0];
+        }
       }
     });
     // Measure raw bounds and normalize to ~1.15m height, centered in X/Z, grounded on y=0
@@ -154,20 +169,26 @@ export function SceneLayers({ soloLayer }: SceneLayersProps) {
     const scale = size.y > 0.001 ? 1.15 / size.y : 1;
     clone.scale.setScalar(scale);
     clone.position.set(-center.x * scale, -box.min.y * scale, -center.z * scale);
-    return clone;
+    return { chairModel: clone, clonedChairMats: mats };
   }, [rawChairScene]);
+
+  useEffect(() => {
+    return () => {
+      clonedChairMats.forEach((m) => m.dispose());
+    };
+  }, [clonedChairMats]);
 
   // Materials we can smoothly fade during solo inspection
   const bgWallMat = useMemo(
     () =>
       new THREE.MeshStandardMaterial({
-        color: '#9e9c98',
+        color: '#5a5d60',
         map: wallTextures.map,
         normalMap: wallTextures.normalMap,
-        normalScale: new THREE.Vector2(1.35, 1.35),
+        normalScale: new THREE.Vector2(1.5, 1.5),
         roughnessMap: wallTextures.roughnessMap,
-        roughness: 0.92,
-        metalness: 0.04,
+        roughness: 0.94,
+        metalness: 0.03,
         transparent: true,
         opacity: 1,
       }),
@@ -177,15 +198,26 @@ export function SceneLayers({ soloLayer }: SceneLayersProps) {
   const floorMat = useMemo(
     () =>
       new THREE.MeshStandardMaterial({
+        color: '#262729',
         map: textures.floorMap,
         bumpMap: textures.floorBump,
         bumpScale: 0.015,
-        roughness: 0.78,
-        metalness: 0.12,
+        roughness: 0.86,
+        metalness: 0.08,
         transparent: true,
         opacity: 1,
       }),
     [textures]
+  );
+
+  const groundCatcherMat = useMemo(
+    () =>
+      new THREE.MeshStandardMaterial({
+        color: '#0e0f10',
+        roughness: 0.95,
+        metalness: 0.02,
+      }),
+    []
   );
 
   const volumetricMat = useMemo(
@@ -194,9 +226,9 @@ export function SceneLayers({ soloLayer }: SceneLayersProps) {
         vertexShader: VOLUMETRIC_VERTEX,
         fragmentShader: VOLUMETRIC_FRAGMENT,
         uniforms: {
-          uIntensity: { value: 0.22 },
+          uIntensity: { value: 0.11 },
           uTime: { value: 0 },
-          uColor: { value: new THREE.Color('#c8d2cc') },
+          uColor: { value: new THREE.Color('#b5c0bc') },
         },
         transparent: true,
         depthWrite: false,
@@ -217,10 +249,10 @@ export function SceneLayers({ soloLayer }: SceneLayersProps) {
     () =>
       new THREE.PointsMaterial({
         map: textures.ashMap,
-        size: 0.082,
-        color: '#ebe6da',
+        size: 0.048,
+        color: '#a8a59e',
         transparent: true,
-        opacity: 0.78,
+        opacity: 0.48,
         depthWrite: false,
         blending: THREE.AdditiveBlending,
         sizeAttenuation: true,
@@ -239,10 +271,10 @@ export function SceneLayers({ soloLayer }: SceneLayersProps) {
     () =>
       new THREE.PointsMaterial({
         map: textures.ashMap,
-        size: 0.24,
-        color: '#d8d3c8',
+        size: 0.16,
+        color: '#9c9992',
         transparent: true,
-        opacity: 0.42,
+        opacity: 0.22,
         depthWrite: false,
         sizeAttenuation: true,
       }),
@@ -253,6 +285,7 @@ export function SceneLayers({ soloLayer }: SceneLayersProps) {
     return () => {
       bgWallMat.dispose();
       floorMat.dispose();
+      groundCatcherMat.dispose();
       volumetricMat.dispose();
       ashGeo.dispose();
       ashMat.dispose();
@@ -262,6 +295,7 @@ export function SceneLayers({ soloLayer }: SceneLayersProps) {
   }, [
     bgWallMat,
     floorMat,
+    groundCatcherMat,
     volumetricMat,
     ashGeo,
     ashMat,
@@ -387,28 +421,28 @@ export function SceneLayers({ soloLayer }: SceneLayersProps) {
 
     bgWallMat.opacity += (op1 - bgWallMat.opacity) * fadeSpeed;
     floorMat.opacity += (op1 - floorMat.opacity) * fadeSpeed;
-    const targetAshOp = soloLayer === 3 ? 0.98 : (0.78 + fxFocus * 0.2) * op3;
+    const targetAshOp = soloLayer === 3 ? 0.85 : (0.48 + fxFocus * 0.3) * op3;
     ashMat.opacity += (targetAshOp - ashMat.opacity) * fadeSpeed;
     // Unused helper suppression when soloing is disabled
     void op2;
-    const targetVol = (soloLayer === 4 ? 0.44 : (0.22 + lightFocus * 0.22) * op4) * flicker;
+    const targetVol = (soloLayer === 4 ? 0.26 : (0.11 + lightFocus * 0.13) * op4) * flicker;
     volumetricMat.uniforms.uIntensity.value +=
       (targetVol - volumetricMat.uniforms.uIntensity.value) * fadeSpeed;
-    const targetFgAshOp = soloLayer === 5 ? 0.72 : (0.42 + fxFocus * 0.3) * op5;
+    const targetFgAshOp = soloLayer === 5 ? 0.5 : (0.22 + fxFocus * 0.24) * op5;
     fgAshMat.opacity += (targetFgAshOp - fgAshMat.opacity) * fadeSpeed;
 
     if (wallLightRef.current) {
-      // Keep brick wall always visibly illuminated; boost strongly on Background focus
-      const targetWall = 3.8 - chairFocus * 1.4 + bgFocus * 5.2;
+      // Keep brick wall eerily illuminated; boost strongly on Background focus
+      const targetWall = 2.8 - chairFocus * 0.9 + bgFocus * 4.4;
       wallLightRef.current.intensity += (targetWall - wallLightRef.current.intensity) * fadeSpeed;
     }
     if (spotLightRef.current) {
-      const baseSpot = 42 + chairFocus * 22 + lightFocus * 13;
-      const targetSpot = (soloLayer === null || soloLayer === 2 || soloLayer === 4 ? baseSpot : 14) * flicker;
+      const baseSpot = 34 + chairFocus * 20 + lightFocus * 12;
+      const targetSpot = (soloLayer === null || soloLayer === 2 || soloLayer === 4 ? baseSpot : 12) * flicker;
       spotLightRef.current.intensity += (targetSpot - spotLightRef.current.intensity) * fadeSpeed;
     }
     if (rimLightRef.current) {
-      const baseRim = 1.35 + chairFocus * 1.05;
+      const baseRim = 1.5 + chairFocus * 1.1;
       const targetRim = soloLayer === null || soloLayer === 2 ? baseRim : 0.4;
       rimLightRef.current.intensity += (targetRim - rimLightRef.current.intensity) * fadeSpeed;
     }
@@ -416,22 +450,27 @@ export function SceneLayers({ soloLayer }: SceneLayersProps) {
 
   return (
     <group name="LOAF_ROOT">
-      {/* Subtle ambient lift so brick & chair stay readable while shadows stay dramatic */}
-      <ambientLight intensity={0.22} color="#9aa7b3" />
+      {/* Low cold ambient fill for deep chiaroscuro contrast */}
+      <ambientLight intensity={0.14} color="#8693a1" />
 
-      {/* L01_BG: Realistic brick wall + concrete floor */}
+      {/* Fixed continuous dark floor shadow-catcher so floor never slices off when L01 moves back */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.004, 3.0]} receiveShadow material={groundCatcherMat}>
+        <planeGeometry args={[30, 30]} />
+      </mesh>
+
+      {/* L01_BG: Cold damp brick wall + wide continuous concrete floor */}
       <group ref={bgRef} name="L01_BG">
-        <pointLight ref={wallLightRef} position={[0, 2.3, 0.6]} intensity={3.8} distance={11} decay={1.45} color="#c5cec9" />
-        <mesh position={[0, 2.35, -1.65]} receiveShadow material={bgWallMat}>
-          <planeGeometry args={[12.5, 6.4]} />
+        <pointLight ref={wallLightRef} position={[0, 2.3, 0.75]} intensity={2.8} distance={12} decay={1.55} color="#aab6b4" />
+        <mesh position={[0, 2.55, -1.65]} receiveShadow material={bgWallMat}>
+          <planeGeometry args={[18, 7.2]} />
         </mesh>
         {/* Subtle stone ledge skirting at base of wall */}
         <mesh position={[0, 0.08, -1.52]} receiveShadow material={floorMat}>
-          <boxGeometry args={[12.5, 0.16, 0.24]} />
+          <boxGeometry args={[18, 0.16, 0.24]} />
         </mesh>
-        {/* Concrete floor slab */}
-        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 0.4]} receiveShadow material={floorMat}>
-          <planeGeometry args={[13, 9.5]} />
+        {/* Wide concrete floor slab */}
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 4.5]} receiveShadow material={floorMat}>
+          <planeGeometry args={[28, 28]} />
         </mesh>
       </group>
 
@@ -450,30 +489,32 @@ export function SceneLayers({ soloLayer }: SceneLayersProps) {
         <primitive object={spotTarget} />
         <spotLight
           ref={spotLightRef}
-          position={[0.35, 4.5, 1.25]}
+          position={[0.35, 4.75, 1.35]}
           target={spotTarget}
-          intensity={42}
-          angle={0.44}
-          penumbra={0.65}
-          decay={1.6}
-          distance={16}
-          color="#e4ebe5"
+          intensity={34}
+          angle={0.56}
+          penumbra={0.92}
+          decay={1.55}
+          distance={18}
+          color="#d7e0dc"
           castShadow
           shadow-mapSize-width={1024}
           shadow-mapSize-height={1024}
           shadow-bias={-0.00025}
           shadow-radius={2}
         />
-        {/* Crisp front-left rim/key light to sculpt the chair silhouette */}
-        <directionalLight ref={rimLightRef} position={[-3.2, 2.6, 1.2]} intensity={1.35} color="#7b96b5" />
+        {/* Crisp cold slate rim light carving the chair silhouette against the dark wall */}
+        <directionalLight ref={rimLightRef} position={[-3.2, 2.6, 1.2]} intensity={1.5} color="#8da8c4" />
+        {/* Soft low floor bounce so the base of the floor fades smoothly instead of cutting off */}
+        <pointLight position={[0, 0.65, 2.1]} intensity={1.3} distance={9} decay={1.9} color="#7c8791" />
         {/* Tiny overhead lamp fixture silhouette */}
-        <mesh position={[0.08, 4.25, 0.15]}>
-          <cylinderGeometry args={[0.12, 0.22, 0.12, 16]} />
-          <meshBasicMaterial color="#cbd4cd" />
+        <mesh position={[0.08, 4.55, 0.18]}>
+          <cylinderGeometry args={[0.14, 0.26, 0.12, 16]} />
+          <meshBasicMaterial color="#b5c0bc" />
         </mesh>
-        {/* Translucent volumetric cone */}
-        <mesh position={[0.06, 2.1, 0.08]} material={volumetricMat}>
-          <coneGeometry args={[2.15, 4.35, 32, 1, true]} />
+        {/* Wide-top diffused volumetric haze shaft (avoids pointy cartoon triangle) */}
+        <mesh position={[0.06, 2.15, 0.18]} material={volumetricMat}>
+          <cylinderGeometry args={[0.55, 3.1, 5.4, 32, 1, true]} />
         </mesh>
       </group>
 
