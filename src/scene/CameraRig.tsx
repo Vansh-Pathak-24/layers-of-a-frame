@@ -67,10 +67,18 @@ export function CameraRig() {
     const keyframes: CameraKeyframe[] = [
       { t: 0.0, pos: [0, 1.08, 5.55 + zPad], look: [0, 0.92, -0.35] },
       { t: 0.14, pos: [0.4, 1.65, 10.6 + zPad * 1.15], look: [0, 1.0, -0.8] },
-      { t: 0.28, pos: [isPortrait ? 1.35 : 1.9, 1.06, 5.65 + zPad * 0.55], look: [0, 0.74, 2.4] },
-      { t: 0.46, pos: [isPortrait ? 2.1 : 3.6, 1.95, 2.1 + zPad * 0.75], look: [0, 1.75, -5.5] },
-      { t: 0.64, pos: [isPortrait ? 0.9 : 1.25, 2.9, 6.2 + zPad * 0.65], look: [0, 1.95, 1.9] },
-      { t: 0.8, pos: [isPortrait ? -1.45 : -2.35, 1.4, 6.1 + zPad * 0.65], look: [0.1, 1.2, 3.1] },
+      // Chair dwell plateau (0.24 - 0.30)
+      { t: 0.24, pos: [isPortrait ? 1.35 : 1.9, 1.06, 5.65 + zPad * 0.55], look: [0, 0.72, 2.4] },
+      { t: 0.3, pos: [isPortrait ? 1.35 : 1.9, 1.06, 5.65 + zPad * 0.55], look: [0, 0.72, 2.4] },
+      // Background dwell plateau (0.43 - 0.49)
+      { t: 0.43, pos: [isPortrait ? 2.1 : 3.6, 1.95, 2.1 + zPad * 0.75], look: [0, 1.75, -5.5] },
+      { t: 0.49, pos: [isPortrait ? 2.1 : 3.6, 1.95, 2.1 + zPad * 0.75], look: [0, 1.75, -5.5] },
+      // Lighting dwell plateau (0.61 - 0.67)
+      { t: 0.61, pos: [isPortrait ? 0.9 : 1.25, 2.9, 6.2 + zPad * 0.65], look: [0, 1.95, 1.9] },
+      { t: 0.67, pos: [isPortrait ? 0.9 : 1.25, 2.9, 6.2 + zPad * 0.65], look: [0, 1.95, 1.9] },
+      // Particles dwell plateau (0.77 - 0.83)
+      { t: 0.77, pos: [isPortrait ? -1.45 : -2.35, 1.4, 6.1 + zPad * 0.65], look: [0.1, 1.2, 3.1] },
+      { t: 0.83, pos: [isPortrait ? -1.45 : -2.35, 1.4, 6.1 + zPad * 0.65], look: [0.1, 1.2, 3.1] },
       { t: 0.94, pos: [0, 1.08, 5.55 + zPad], look: [0, 0.92, -0.35] },
       { t: 1.0, pos: [0, 1.08, 5.55 + zPad], look: [0, 0.92, -0.35] },
     ];

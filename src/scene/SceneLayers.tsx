@@ -194,9 +194,9 @@ export function SceneLayers({ soloLayer }: SceneLayersProps) {
         vertexShader: VOLUMETRIC_VERTEX,
         fragmentShader: VOLUMETRIC_FRAGMENT,
         uniforms: {
-          uIntensity: { value: 0.17 },
+          uIntensity: { value: 0.22 },
           uTime: { value: 0 },
-          uColor: { value: new THREE.Color('#b9c5c0') },
+          uColor: { value: new THREE.Color('#c8d2cc') },
         },
         transparent: true,
         depthWrite: false,
@@ -206,7 +206,7 @@ export function SceneLayers({ soloLayer }: SceneLayersProps) {
     []
   );
 
-  const ashData = useMemo(() => createAshParticles(460, [8.6, 5.2, 2.4], -0.2), []);
+  const ashData = useMemo(() => createAshParticles(460, [8.6, 5.0, 3.6], -0.2), []);
   const ashGeo = useMemo(() => {
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(ashData.positions, 3));
@@ -217,10 +217,10 @@ export function SceneLayers({ soloLayer }: SceneLayersProps) {
     () =>
       new THREE.PointsMaterial({
         map: textures.ashMap,
-        size: 0.068,
-        color: '#e5e0d4',
+        size: 0.082,
+        color: '#ebe6da',
         transparent: true,
-        opacity: 0.72,
+        opacity: 0.78,
         depthWrite: false,
         blending: THREE.AdditiveBlending,
         sizeAttenuation: true,
@@ -228,7 +228,7 @@ export function SceneLayers({ soloLayer }: SceneLayersProps) {
     [textures]
   );
 
-  const fgAshData = useMemo(() => createAshParticles(42, [7.2, 4.4, 1.1], -0.1), []);
+  const fgAshData = useMemo(() => createAshParticles(85, [6.6, 4.4, 1.4], -0.1), []);
   const fgAshGeo = useMemo(() => {
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(fgAshData.positions, 3));
@@ -239,10 +239,10 @@ export function SceneLayers({ soloLayer }: SceneLayersProps) {
     () =>
       new THREE.PointsMaterial({
         map: textures.ashMap,
-        size: 0.19,
-        color: '#c9c4ba',
+        size: 0.24,
+        color: '#d8d3c8',
         transparent: true,
-        opacity: 0.28,
+        opacity: 0.42,
         depthWrite: false,
         sizeAttenuation: true,
       }),
@@ -371,7 +371,13 @@ export function SceneLayers({ soloLayer }: SceneLayersProps) {
     const flicker = 0.88 + 0.08 * Math.sin(t * 2.9) + 0.04 * Math.sin(t * 11.3) * Math.sin(t * 0.7);
     volumetricMat.uniforms.uTime.value = t;
 
-    // Smooth opacity transitions for layer soloing
+    // Stage-focused dynamic lighting envelopes
+    const chairFocus = smoothstep(0.14, 0.24, p) * (1 - smoothstep(0.30, 0.39, p));
+    const bgFocus = smoothstep(0.34, 0.43, p) * (1 - smoothstep(0.49, 0.58, p));
+    const lightFocus = smoothstep(0.54, 0.61, p) * (1 - smoothstep(0.67, 0.75, p));
+    const fxFocus = smoothstep(0.70, 0.77, p) * (1 - smoothstep(0.83, 0.90, p));
+
+    // Smooth opacity transitions for layer soloing + particle focus
     const fadeSpeed = 1 - Math.exp(-9 * dt);
     const op1 = targetOpacity(1, soloLayer);
     const op2 = targetOpacity(2, soloLayer);
@@ -381,39 +387,41 @@ export function SceneLayers({ soloLayer }: SceneLayersProps) {
 
     bgWallMat.opacity += (op1 - bgWallMat.opacity) * fadeSpeed;
     floorMat.opacity += (op1 - floorMat.opacity) * fadeSpeed;
-    ashMat.opacity += ((soloLayer === 3 ? 0.98 : 0.72 * op3) - ashMat.opacity) * fadeSpeed;
+    const targetAshOp = soloLayer === 3 ? 0.98 : (0.78 + fxFocus * 0.2) * op3;
+    ashMat.opacity += (targetAshOp - ashMat.opacity) * fadeSpeed;
     // Unused helper suppression when soloing is disabled
     void op2;
-    const targetVol = (soloLayer === 4 ? 0.34 : 0.17 * op4) * flicker;
+    const targetVol = (soloLayer === 4 ? 0.44 : (0.22 + lightFocus * 0.22) * op4) * flicker;
     volumetricMat.uniforms.uIntensity.value +=
       (targetVol - volumetricMat.uniforms.uIntensity.value) * fadeSpeed;
-    fgAshMat.opacity += ((soloLayer === 5 ? 0.65 : 0.28 * op5) - fgAshMat.opacity) * fadeSpeed;
+    const targetFgAshOp = soloLayer === 5 ? 0.72 : (0.42 + fxFocus * 0.3) * op5;
+    fgAshMat.opacity += (targetFgAshOp - fgAshMat.opacity) * fadeSpeed;
 
     if (wallLightRef.current) {
-      // Smooth bell boost only while the background masonry plate is in focus (0.34 -> 0.56)
-      const bgFocus =
-        smoothstep(0.32, 0.43, p) * (1 - smoothstep(0.49, 0.58, p));
-      const targetWall = 1.55 + bgFocus * 2.15;
+      // Keep brick wall always visibly illuminated; boost strongly on Background focus
+      const targetWall = 3.8 - chairFocus * 1.4 + bgFocus * 5.2;
       wallLightRef.current.intensity += (targetWall - wallLightRef.current.intensity) * fadeSpeed;
     }
     if (spotLightRef.current) {
-      const targetSpot = (soloLayer === null || soloLayer === 2 || soloLayer === 4 ? 19 : 7) * flicker;
+      const baseSpot = 42 + chairFocus * 22 + lightFocus * 13;
+      const targetSpot = (soloLayer === null || soloLayer === 2 || soloLayer === 4 ? baseSpot : 14) * flicker;
       spotLightRef.current.intensity += (targetSpot - spotLightRef.current.intensity) * fadeSpeed;
     }
     if (rimLightRef.current) {
-      const targetRim = soloLayer === null || soloLayer === 2 ? 0.55 : 0.18;
+      const baseRim = 1.35 + chairFocus * 1.05;
+      const targetRim = soloLayer === null || soloLayer === 2 ? baseRim : 0.4;
       rimLightRef.current.intensity += (targetRim - rimLightRef.current.intensity) * fadeSpeed;
     }
   });
 
   return (
     <group name="LOAF_ROOT">
-      {/* Cold low ambient fill for deep eerie shadow contrast */}
-      <ambientLight intensity={0.07} color="#7c8b99" />
+      {/* Subtle ambient lift so brick & chair stay readable while shadows stay dramatic */}
+      <ambientLight intensity={0.22} color="#9aa7b3" />
 
-      {/* L01_BG: Weathered brick & stone backdrop wall + concrete floor */}
+      {/* L01_BG: Realistic brick wall + concrete floor */}
       <group ref={bgRef} name="L01_BG">
-        <pointLight ref={wallLightRef} position={[0, 2.2, -0.35]} intensity={1.55} distance={6.8} decay={1.8} color="#96a3a8" />
+        <pointLight ref={wallLightRef} position={[0, 2.3, 0.6]} intensity={3.8} distance={11} decay={1.45} color="#c5cec9" />
         <mesh position={[0, 2.35, -1.65]} receiveShadow material={bgWallMat}>
           <planeGeometry args={[12.5, 6.4]} />
         </mesh>
@@ -432,8 +440,8 @@ export function SceneLayers({ soloLayer }: SceneLayersProps) {
         <primitive object={chairModel} />
       </group>
 
-      {/* L03_FX: Drifting fallout ash particles */}
-      <group ref={fxRef} name="L03_FX">
+      {/* L03_FX: Wind-blown fallout ash shifted closer toward camera */}
+      <group ref={fxRef} name="L03_FX" position={[0, 0, 0.8]}>
         <points geometry={ashGeo} material={ashMat} />
       </group>
 
@@ -442,21 +450,22 @@ export function SceneLayers({ soloLayer }: SceneLayersProps) {
         <primitive object={spotTarget} />
         <spotLight
           ref={spotLightRef}
-          position={[0.15, 4.4, 0.55]}
+          position={[0.35, 4.5, 1.25]}
           target={spotTarget}
-          intensity={19}
-          angle={0.34}
-          penumbra={0.85}
-          decay={2.0}
-          distance={12}
-          color="#cdd6cf"
+          intensity={42}
+          angle={0.44}
+          penumbra={0.65}
+          decay={1.6}
+          distance={16}
+          color="#e4ebe5"
           castShadow
-          shadow-mapSize-width={1024}
-          shadow-mapSize-height={1024}
-          shadow-bias={-0.0004}
+          shadow-mapSize-width={2048}
+          shadow-mapSize-height={2048}
+          shadow-bias={-0.00025}
+          shadow-radius={3}
         />
-        {/* Cold eerie rim light from behind-left to carve out the chair edges */}
-        <directionalLight ref={rimLightRef} position={[-3.2, 2.6, -2.5]} intensity={0.55} color="#5e7794" />
+        {/* Crisp front-left rim/key light to sculpt the chair silhouette */}
+        <directionalLight ref={rimLightRef} position={[-3.2, 2.6, 1.2]} intensity={1.35} color="#7b96b5" />
         {/* Tiny overhead lamp fixture silhouette */}
         <mesh position={[0.08, 4.25, 0.15]}>
           <cylinderGeometry args={[0.12, 0.22, 0.12, 16]} />
@@ -468,8 +477,8 @@ export function SceneLayers({ soloLayer }: SceneLayersProps) {
         </mesh>
       </group>
 
-      {/* L05_FG: Large near out-of-focus wind-blown ash */}
-      <group ref={fgRef} name="L05_FG">
+      {/* L05_FG: Large near-camera out-of-focus wind-blown ash */}
+      <group ref={fgRef} name="L05_FG" position={[0, 0, 2.6]}>
         <points geometry={fgAshGeo} material={fgAshMat} />
       </group>
     </group>
