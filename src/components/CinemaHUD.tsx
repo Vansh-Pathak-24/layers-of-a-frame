@@ -7,6 +7,7 @@ interface CinemaHUDProps {
 
 interface StageCardInfo {
   title: string;
+  hook: string;
   description: string;
   align: 'left' | 'right';
   desktopPos: string;
@@ -15,29 +16,33 @@ interface StageCardInfo {
 const STAGE_CARDS: Partial<Record<StageIndex, StageCardInfo>> = {
   1: {
     title: 'Vintage Chair',
+    hook: 'Empty, still, waiting for a frame.',
     description:
-      'The lone focal subject resting under the beam. Key light and crisp diagonal shadows separate its silhouette from the dark room.',
+      'Focal geometry isolated in Z-space — sculpted by overhead key light and crisp diagonal shadows.',
     align: 'left',
     desktopPos: 'sm:left-[7vw] sm:top-[46vh] sm:bottom-auto sm:right-auto',
   },
   2: {
     title: 'Brick Wall',
+    hook: 'Texture holds the silence.',
     description:
-      'Real PBR masonry pushed deep in Z-space. Normal and roughness maps catch the raking graze light to add physical texture.',
+      'Real PBR masonry and cracked concrete pushed deep behind the subject to catch raking light.',
     align: 'left',
     desktopPos: 'sm:left-[8vw] sm:top-[28vh] sm:bottom-auto sm:right-auto',
   },
   3: {
     title: 'Key Spotlight',
+    hook: 'One beam defines the entire room.',
     description:
-      'Overhead shadow-casting spotlight paired with a dual-layer GLSL volumetric haze shaft descending directly from the lamp lens.',
+      'Shadow-casting key light tracking the chair, wrapped in a dual-layer GLSL volumetric haze shaft.',
     align: 'right',
     desktopPos: 'sm:right-[8vw] sm:top-[28vh] sm:bottom-auto sm:left-auto',
   },
   4: {
     title: 'Wind Particles',
+    hook: 'Air you can almost feel pass.',
     description:
-      'Layered fallout ash drifting horizontally close to the camera and parting softly as your cursor moves through the wind.',
+      'Multi-depth fallout ash carried across the beam, parting gently around cursor movement.',
     align: 'right',
     desktopPos: 'sm:right-[8vw] sm:top-[44vh] sm:bottom-auto sm:left-auto',
   },
@@ -49,6 +54,7 @@ export function CinemaHUD({ activeStage }: CinemaHUDProps) {
   const openWrapRef = useRef<HTMLDivElement>(null);
   const openTitleRef = useRef<HTMLHeadingElement>(null);
   const closeWrapRef = useRef<HTMLDivElement>(null);
+  const cardParallaxRef = useRef<HTMLDivElement>(null);
 
   const [expanded, setExpanded] = useState(false);
 
@@ -89,6 +95,13 @@ export function CinemaHUD({ activeStage }: CinemaHUDProps) {
         if (closeOp > 0.005) {
           closeWrapRef.current.style.transform = `translateY(${((1 - closeOp) * 14).toFixed(1)}px)`;
         }
+      }
+
+      // Subtle inverse pointer parallax so annotations live inside the 3D film space
+      if (cardParallaxRef.current) {
+        const px = (-sceneRef.pointer.x * 9).toFixed(1);
+        const py = (sceneRef.pointer.y * 6).toFixed(1);
+        cardParallaxRef.current.style.transform = `translate3d(${px}px, ${py}px, 0)`;
       }
 
       rafId = requestAnimationFrame(tick);
@@ -146,60 +159,76 @@ export function CinemaHUD({ activeStage }: CinemaHUDProps) {
         </h2>
       </div>
 
-      {/* Minimal Editorial Annotation beside each focused object (zero box chrome, zero backdrop-blur) */}
+      {/* Eerie Floating Editorial Annotation (frameless, italic hook, pointer parallax) */}
       <div
         className={`fixed inset-x-6 bottom-12 z-30 transition-[opacity,transform] duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] sm:inset-x-auto ${
           card ? `${card.desktopPos} pointer-events-auto translate-y-0 opacity-100` : 'pointer-events-none translate-y-2 opacity-0'
         }`}
       >
-        {card && (
-          <button
-            type="button"
-            onClick={() => setExpanded((prev) => !prev)}
-            aria-expanded={expanded}
-            className={`group block w-full max-w-[270px] cursor-pointer py-1 transition-colors ${
-              isRight
-                ? 'sm:border-r sm:border-white/40 sm:pr-4 sm:text-right border-l border-white/40 pl-3.5 text-left sm:border-l-0 sm:pl-0'
-                : 'border-l border-white/40 pl-3.5 text-left'
-            }`}
-          >
-            <div className={`flex items-center gap-3 ${isRight ? 'sm:flex-row-reverse' : ''}`}>
-              <span
-                className="hidden h-[1px] w-4 bg-white/45 transition-all duration-300 group-hover:w-6 group-hover:bg-white sm:inline-block"
-              />
-              <span className="font-sans text-base font-normal tracking-[0.03em] text-white sm:text-lg">
-                {card.title}
-              </span>
-              <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center text-white/75 transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] group-hover:text-white">
-                <svg
-                  viewBox="0 0 12 12"
-                  className={`h-3 w-3 transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] ${
-                    expanded ? 'rotate-45' : 'rotate-0'
-                  }`}
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.4"
-                  strokeLinecap="round"
-                >
-                  <line x1="6" y1="1.5" x2="6" y2="10.5" />
-                  <line x1="1.5" y1="6" x2="10.5" y2="6" />
-                </svg>
-              </span>
-            </div>
-
-            <div
-              className={`grid transition-[grid-template-rows,opacity] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] ${
-                expanded ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
+        <div ref={cardParallaxRef} className="will-change-transform">
+          {card && (
+            <button
+              type="button"
+              onClick={() => setExpanded((prev) => !prev)}
+              aria-expanded={expanded}
+              className={`group relative block w-full max-w-[265px] cursor-pointer py-1.5 [text-shadow:0_2px_18px_rgba(0,0,0,0.98)] ${
+                isRight
+                  ? 'border-l border-white/35 pl-4 text-left sm:border-l-0 sm:border-r sm:pl-0 sm:pr-4 sm:text-right'
+                  : 'border-l border-white/35 pl-4 text-left'
               }`}
             >
-              <div className="overflow-hidden">
-                <p className="mt-2 bg-black/55 px-3 py-2 font-sans text-xs font-light leading-relaxed text-white/80">
-                  {card.description}
-                </p>
+              {/* Soft pulsing 4px indicator dot at the top of the hairline stem */}
+              <span
+                className={`absolute top-0 h-1.5 w-1.5 rounded-full bg-white/75 animate-pulse ${
+                  isRight ? '-left-[3.5px] sm:left-auto sm:-right-[3.5px]' : '-left-[3.5px]'
+                }`}
+              />
+
+              <div className={`flex items-center gap-3 ${isRight ? 'sm:flex-row-reverse' : ''}`}>
+                <span className="font-sans text-[15px] font-normal tracking-[0.04em] text-white transition-all duration-300 group-hover:tracking-[0.06em] sm:text-[17px]">
+                  {card.title}
+                </span>
+                <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center text-white/70 transition-colors duration-300 group-hover:text-white">
+                  <svg
+                    viewBox="0 0 12 12"
+                    className={`h-3 w-3 transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] ${
+                      expanded ? 'rotate-45' : 'rotate-0'
+                    }`}
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.3"
+                    strokeLinecap="round"
+                  >
+                    <line x1="6" y1="1.5" x2="6" y2="10.5" />
+                    <line x1="1.5" y1="6" x2="10.5" y2="6" />
+                  </svg>
+                </span>
               </div>
-            </div>
-          </button>
-        )}
+
+              <div
+                className={`grid transition-[grid-template-rows,opacity] duration-400 ease-[cubic-bezier(0.32,0.72,0,1)] ${
+                  expanded ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
+                }`}
+              >
+                <div className="overflow-hidden">
+                  <div
+                    className={`mt-2.5 h-[1px] w-full bg-gradient-to-r ${
+                      isRight
+                        ? 'from-white/45 via-white/15 to-transparent sm:bg-gradient-to-l'
+                        : 'from-white/45 via-white/15 to-transparent'
+                    }`}
+                  />
+                  <p className="mt-2.5 font-display text-[17px] italic font-normal leading-snug text-white/95">
+                    {card.hook}
+                  </p>
+                  <p className="mt-1.5 font-sans text-[11px] font-light leading-relaxed text-white/70">
+                    {card.description}
+                  </p>
+                </div>
+              </div>
+            </button>
+          )}
+        </div>
       </div>
     </div>
   );
