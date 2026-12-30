@@ -14,9 +14,9 @@ const CRT_VERTEX = /* glsl */ `
   varying vec2 vUv;
   void main() {
     vUv = uv;
-    // Match Television_01's bulged CRT glass curvature (center proud, edges tucked into rim)
+    // Match Television_01's bulged CRT glass curvature cleanly without clipping
     vec2 c = uv * 2.0 - 1.0;
-    float curveZ = -0.017 * dot(c, c);
+    float curveZ = -0.011 * dot(c, c);
     vec3 displaced = vec3(position.x, position.y, position.z + curveZ);
     gl_Position = projectionMatrix * modelViewMatrix * vec4(displaced, 1.0);
   }
@@ -293,8 +293,8 @@ export function SceneLayers() {
 
     const normSize = size.multiplyScalar(scale);
     const restingY = normSize.x * 0.5 - 0.015;
-    // Exact curved glass bounds measured directly from Television_01.bin (scaled to 0.44m TV height)
-    const screenPos: [number, number, number] = [-0.087, 0.03, 0.209];
+    // Exact curved glass bounds measured from Television_01.bin (+3.5mm proud to clear glass dome)
+    const screenPos: [number, number, number] = [-0.087, 0.03, 0.2125];
     const screenSize: [number, number] = [0.33, 0.288];
     return {
       tvModel: clone,
@@ -316,6 +316,9 @@ export function SceneLayers() {
         },
         transparent: true,
         depthWrite: false,
+        polygonOffset: true,
+        polygonOffsetFactor: -1,
+        polygonOffsetUnits: -1,
       }),
     []
   );
@@ -379,6 +382,9 @@ export function SceneLayers() {
         },
         transparent: true,
         depthWrite: false,
+        polygonOffset: true,
+        polygonOffsetFactor: -1,
+        polygonOffsetUnits: -1,
         blending: THREE.AdditiveBlending,
         side: THREE.DoubleSide,
       }),
@@ -397,6 +403,9 @@ export function SceneLayers() {
         },
         transparent: true,
         depthWrite: false,
+        polygonOffset: true,
+        polygonOffsetFactor: -1,
+        polygonOffsetUnits: -1,
         blending: THREE.AdditiveBlending,
         side: THREE.DoubleSide,
       }),
