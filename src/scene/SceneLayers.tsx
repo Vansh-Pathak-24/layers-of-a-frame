@@ -133,7 +133,7 @@ export function SceneLayers() {
     Object.values(wallTextures).forEach((tex) => {
       tex.wrapS = THREE.RepeatWrapping;
       tex.wrapT = THREE.RepeatWrapping;
-      tex.repeat.set(3.2, 1.8);
+      tex.repeat.set(6.4, 2.8);
       tex.needsUpdate = true;
     });
     wallTextures.map.colorSpace = THREE.SRGBColorSpace;
@@ -316,16 +316,14 @@ export function SceneLayers() {
     sceneRef.smoothProgress = prev + (sceneRef.targetProgress - prev) * lerpAlpha;
     sceneRef.velocity = (sceneRef.smoothProgress - prev) / Math.max(dt, 0.001);
 
-    // Detect crossing the slam threshold (0.92) for optical flash & micro-shake
+    // Subtle recoil shake on slam (no white screen flash)
     const p = sceneRef.smoothProgress;
     if (sceneRef.wasBelowSlam && p >= 0.92) {
-      sceneRef.slamFlash = 1.0;
-      sceneRef.shake = 1.0;
+      sceneRef.shake = 0.75;
       sceneRef.wasBelowSlam = false;
     } else if (p < 0.85) {
       sceneRef.wasBelowSlam = true;
     }
-    sceneRef.slamFlash = Math.max(0, sceneRef.slamFlash - dt * 3.8);
     sceneRef.shake = Math.max(0, sceneRef.shake - dt * 5.2);
 
     // Sync discrete stage only (zero React re-renders during smooth scroll)
@@ -399,8 +397,7 @@ export function SceneLayers() {
     updateWindParticles(ashGeo, ashData, 4.6, 2.2, 0.14);
     updateWindParticles(fgAshGeo, fgAshData, 4.0, 2.9, 0.18);
 
-    // Update volumetric shader time & slower unsettling fluorescent flicker
-    const flicker = 0.88 + 0.08 * Math.sin(t * 2.9) + 0.04 * Math.sin(t * 11.3) * Math.sin(t * 0.7);
+    // Update volumetric shader time (steady beam, zero flicker)
     volumetricMat.uniforms.uTime.value = t;
 
     // Stage-focused dynamic lighting envelopes
@@ -413,7 +410,7 @@ export function SceneLayers() {
     const fadeSpeed = 1 - Math.exp(-9 * dt);
     const targetAshOp = 0.48 + fxFocus * 0.3;
     ashMat.opacity += (targetAshOp - ashMat.opacity) * fadeSpeed;
-    const targetVol = (0.11 + lightFocus * 0.13) * flicker;
+    const targetVol = 0.11 + lightFocus * 0.13;
     volumetricMat.uniforms.uIntensity.value +=
       (targetVol - volumetricMat.uniforms.uIntensity.value) * fadeSpeed;
     const targetFgAshOp = 0.22 + fxFocus * 0.24;
@@ -425,7 +422,7 @@ export function SceneLayers() {
       wallLightRef.current.intensity += (targetWall - wallLightRef.current.intensity) * fadeSpeed;
     }
     if (spotLightRef.current) {
-      const targetSpot = (44 + chairFocus * 38 + lightFocus * 14) * flicker;
+      const targetSpot = 44 + chairFocus * 38 + lightFocus * 14;
       spotLightRef.current.intensity += (targetSpot - spotLightRef.current.intensity) * fadeSpeed;
     }
     if (rimLightRef.current) {
@@ -448,12 +445,12 @@ export function SceneLayers() {
       {/* L01_BG: Cold damp brick wall + wide continuous concrete floor */}
       <group ref={bgRef} name="L01_BG">
         <pointLight ref={wallLightRef} position={[0, 2.3, 0.75]} intensity={3.2} distance={12} decay={1.55} color="#aab6b4" />
-        <mesh position={[0, 2.55, -1.65]} receiveShadow material={bgWallMat}>
-          <planeGeometry args={[18, 7.2]} />
+        <mesh position={[0, 3.4, -1.65]} receiveShadow material={bgWallMat}>
+          <planeGeometry args={[38, 12]} />
         </mesh>
         {/* Subtle stone ledge skirting at base of wall */}
         <mesh position={[0, 0.08, -1.52]} receiveShadow material={floorMat}>
-          <boxGeometry args={[18, 0.16, 0.24]} />
+          <boxGeometry args={[38, 0.16, 0.24]} />
         </mesh>
         {/* Wide concrete floor slab */}
         <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 4.5]} receiveShadow material={floorMat}>

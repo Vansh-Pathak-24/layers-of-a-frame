@@ -55,32 +55,32 @@ function sampleCamera(
 
 export function CameraRig() {
   const { camera, size } = useThree();
-  const currentPos = useRef(new THREE.Vector3(0, 1.08, 5.55));
-  const currentLook = useRef(new THREE.Vector3(0, 0.92, -0.35));
+  const currentPos = useRef(new THREE.Vector3(0, 1.02, 4.4));
+  const currentLook = useRef(new THREE.Vector3(0, 0.85, -0.3));
 
   useFrame((_, rawDelta) => {
     const dt = Math.min(rawDelta, 0.05);
     const p = sceneRef.smoothProgress;
     const isPortrait = size.width / Math.max(size.height, 1) < 0.85;
-    const zPad = isPortrait ? 2.2 : 0;
+    const zPad = isPortrait ? 1.8 : 0;
 
     const keyframes: CameraKeyframe[] = [
-      { t: 0.0, pos: [0, 1.08, 5.55 + zPad], look: [0, 0.92, -0.35] },
-      { t: 0.13, pos: [0.4, 1.65, 10.6 + zPad * 1.15], look: [0, 1.0, -0.8] },
+      { t: 0.0, pos: [0, 1.02, 4.4 + zPad], look: [0, 0.85, -0.3] },
+      { t: 0.13, pos: [0.3, 1.35, 6.8 + zPad * 0.9], look: [0, 0.92, -0.6] },
       // Chair sticky dwell plateau (0.21 - 0.32)
-      { t: 0.21, pos: [isPortrait ? 1.35 : 1.9, 1.06, 5.65 + zPad * 0.55], look: [0, 0.72, 2.4] },
-      { t: 0.32, pos: [isPortrait ? 1.35 : 1.9, 1.06, 5.65 + zPad * 0.55], look: [0, 0.72, 2.4] },
+      { t: 0.21, pos: [isPortrait ? 0.95 : 1.25, 0.96, 4.65 + zPad * 0.45], look: [0, 0.68, 2.3] },
+      { t: 0.32, pos: [isPortrait ? 0.95 : 1.25, 0.96, 4.65 + zPad * 0.45], look: [0, 0.68, 2.3] },
       // Background sticky dwell plateau (0.41 - 0.51)
-      { t: 0.41, pos: [isPortrait ? 2.1 : 3.6, 1.95, 2.1 + zPad * 0.75], look: [0, 1.75, -5.5] },
-      { t: 0.51, pos: [isPortrait ? 2.1 : 3.6, 1.95, 2.1 + zPad * 0.75], look: [0, 1.75, -5.5] },
+      { t: 0.41, pos: [isPortrait ? 1.3 : 2.0, 1.65, 1.6 + zPad * 0.5], look: [0, 1.55, -5.2] },
+      { t: 0.51, pos: [isPortrait ? 1.3 : 2.0, 1.65, 1.6 + zPad * 0.5], look: [0, 1.55, -5.2] },
       // Lighting sticky dwell plateau (0.60 - 0.70)
-      { t: 0.6, pos: [isPortrait ? 0.9 : 1.25, 2.9, 6.2 + zPad * 0.65], look: [0, 1.95, 1.9] },
-      { t: 0.7, pos: [isPortrait ? 0.9 : 1.25, 2.9, 6.2 + zPad * 0.65], look: [0, 1.95, 1.9] },
+      { t: 0.6, pos: [isPortrait ? 0.6 : 0.85, 2.15, 4.8 + zPad * 0.5], look: [0, 1.75, 1.7] },
+      { t: 0.7, pos: [isPortrait ? 0.6 : 0.85, 2.15, 4.8 + zPad * 0.5], look: [0, 1.75, 1.7] },
       // Particles sticky dwell plateau (0.78 - 0.86)
-      { t: 0.78, pos: [isPortrait ? -1.45 : -2.35, 1.4, 6.1 + zPad * 0.65], look: [0.1, 1.2, 3.1] },
-      { t: 0.86, pos: [isPortrait ? -1.45 : -2.35, 1.4, 6.1 + zPad * 0.65], look: [0.1, 1.2, 3.1] },
-      { t: 0.94, pos: [0, 1.08, 5.55 + zPad], look: [0, 0.92, -0.35] },
-      { t: 1.0, pos: [0, 1.08, 5.55 + zPad], look: [0, 0.92, -0.35] },
+      { t: 0.78, pos: [isPortrait ? -1.0 : -1.55, 1.25, 4.85 + zPad * 0.5], look: [0.1, 1.1, 2.9] },
+      { t: 0.86, pos: [isPortrait ? -1.0 : -1.55, 1.25, 4.85 + zPad * 0.5], look: [0.1, 1.1, 2.9] },
+      { t: 0.94, pos: [0, 1.02, 4.4 + zPad], look: [0, 0.85, -0.3] },
+      { t: 1.0, pos: [0, 1.02, 4.4 + zPad], look: [0, 0.85, -0.3] },
     ];
 
     sampleCamera(keyframes, p, TMP_POS, TMP_LOOK);

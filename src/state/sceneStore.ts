@@ -6,7 +6,6 @@ export interface SceneLiveRef {
   smoothProgress: number;
   velocity: number;
   pointer: { x: number; y: number };
-  slamFlash: number;
   wasBelowSlam: boolean;
   layerZ: Record<LayerId, number>;
   shake: number;
@@ -21,7 +20,6 @@ export const sceneRef: SceneLiveRef = {
   smoothProgress: 0,
   velocity: 0,
   pointer: { x: 0, y: 0 },
-  slamFlash: 0,
   wasBelowSlam: true,
   layerZ: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 },
   shake: 0,

@@ -34,7 +34,6 @@ const STAGE_CARDS: Partial<Record<StageIndex, StageCardInfo>> = {
 };
 
 export function CinemaHUD({ activeStage }: CinemaHUDProps) {
-  const flashRef = useRef<HTMLDivElement>(null);
   const topBarRef = useRef<HTMLDivElement>(null);
   const bottomBarRef = useRef<HTMLDivElement>(null);
   const openWrapRef = useRef<HTMLDivElement>(null);
@@ -53,11 +52,6 @@ export function CinemaHUD({ activeStage }: CinemaHUDProps) {
     let rafId = 0;
     const tick = () => {
       const p = sceneRef.smoothProgress;
-      const f = sceneRef.slamFlash;
-
-      if (flashRef.current) {
-        flashRef.current.style.opacity = f > 0.01 ? String(Math.min(0.6, f * 0.58)) : '0';
-      }
 
       const showLetterbox = p < 0.08 || p > 0.9;
       const barH = showLetterbox ? 'clamp(28px, 5.2vh, 54px)' : '0px';
@@ -99,13 +93,6 @@ export function CinemaHUD({ activeStage }: CinemaHUDProps) {
     <div className="pointer-events-none fixed inset-0 z-20 overflow-hidden">
       {/* Optical vignette */}
       <div className="cinema-vignette pointer-events-none fixed inset-0" />
-
-      {/* Optical slam flash */}
-      <div
-        ref={flashRef}
-        className="pointer-events-none fixed inset-0 bg-gradient-to-b from-white/70 via-white to-white/70"
-        style={{ opacity: 0 }}
-      />
 
       {/* Cinematic letterbox bars */}
       <div
