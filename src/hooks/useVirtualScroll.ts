@@ -5,7 +5,6 @@ import {
   setActivePanel,
   setSoloLayer,
   setTargetProgress,
-  type LayerId,
 } from '../state/sceneStore';
 
 const WHEEL_SENSITIVITY = 0.00055;
@@ -72,10 +71,6 @@ export function useVirtualScroll() {
       } else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') {
         e.preventDefault();
         setTargetProgress(sceneRef.targetProgress - KEY_STEP);
-      } else if (e.key === '0') {
-        setSoloLayer(null);
-      } else if (['1', '2', '3', '4', '5'].includes(e.key)) {
-        setSoloLayer(Number(e.key) as LayerId);
       }
     };
 
