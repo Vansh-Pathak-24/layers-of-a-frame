@@ -22,11 +22,11 @@ export function StageCanvas({ soloLayer, hudProgress }: StageCanvasProps) {
           antialias: true,
           powerPreference: 'high-performance',
           toneMapping: THREE.ACESFilmicToneMapping,
-          toneMappingExposure: 1.05,
+          toneMappingExposure: 0.9,
         }}
       >
         <color attach="background" args={['#020202']} />
-        <fog attach="fog" args={['#020202', 6.5, 19]} />
+        <fog attach="fog" args={['#010101', 4.5, 13.5]} />
 
         <Suspense fallback={null}>
           <SceneLayers soloLayer={soloLayer} />

@@ -172,9 +172,9 @@ export function SceneLayers({ soloLayer }: SceneLayersProps) {
         vertexShader: VOLUMETRIC_VERTEX,
         fragmentShader: VOLUMETRIC_FRAGMENT,
         uniforms: {
-          uIntensity: { value: 0.24 },
+          uIntensity: { value: 0.17 },
           uTime: { value: 0 },
-          uColor: { value: new THREE.Color('#eae5d9') },
+          uColor: { value: new THREE.Color('#b9c5c0') },
         },
         transparent: true,
         depthWrite: false,
@@ -348,8 +348,8 @@ export function SceneLayers({ soloLayer }: SceneLayersProps) {
     updateWindParticles(ashGeo, ashData, 4.6, 2.2, 0.14);
     updateWindParticles(fgAshGeo, fgAshData, 4.0, 2.9, 0.18);
 
-    // Update volumetric shader time & subtle overhead flicker
-    const flicker = 0.94 + 0.06 * Math.sin(t * 7.5) * Math.sin(t * 2.1);
+    // Update volumetric shader time & slower unsettling fluorescent flicker
+    const flicker = 0.88 + 0.08 * Math.sin(t * 2.9) + 0.04 * Math.sin(t * 11.3) * Math.sin(t * 0.7);
     volumetricMat.uniforms.uTime.value = t;
 
     // Smooth opacity transitions for layer soloing
@@ -365,29 +365,29 @@ export function SceneLayers({ soloLayer }: SceneLayersProps) {
     chairMat.opacity += (op2 - chairMat.opacity) * fadeSpeed;
     chairShadowAccentMat.opacity += (op2 - chairShadowAccentMat.opacity) * fadeSpeed;
     ashMat.opacity += ((soloLayer === 3 ? 0.98 : 0.72 * op3) - ashMat.opacity) * fadeSpeed;
-    const targetVol = (soloLayer === 4 ? 0.42 : 0.23 * op4) * flicker;
+    const targetVol = (soloLayer === 4 ? 0.34 : 0.17 * op4) * flicker;
     volumetricMat.uniforms.uIntensity.value +=
       (targetVol - volumetricMat.uniforms.uIntensity.value) * fadeSpeed;
     fgAshMat.opacity += ((soloLayer === 5 ? 0.65 : 0.28 * op5) - fgAshMat.opacity) * fadeSpeed;
 
     if (spotLightRef.current) {
-      const targetSpot = (soloLayer === null || soloLayer === 2 || soloLayer === 4 ? 26 : 10) * flicker;
+      const targetSpot = (soloLayer === null || soloLayer === 2 || soloLayer === 4 ? 19 : 7) * flicker;
       spotLightRef.current.intensity += (targetSpot - spotLightRef.current.intensity) * fadeSpeed;
     }
     if (rimLightRef.current) {
-      const targetRim = soloLayer === null || soloLayer === 2 ? 0.75 : 0.25;
+      const targetRim = soloLayer === null || soloLayer === 2 ? 0.55 : 0.18;
       rimLightRef.current.intensity += (targetRim - rimLightRef.current.intensity) * fadeSpeed;
     }
   });
 
   return (
     <group name="LOAF_ROOT">
-      {/* Subtle ambient lift so shadowed stone & chair remain readable on pure black */}
-      <ambientLight intensity={0.28} color="#cfd6e0" />
+      {/* Cold low ambient fill for deep eerie shadow contrast */}
+      <ambientLight intensity={0.07} color="#7c8b99" />
 
       {/* L01_BG: Weathered brick & stone backdrop wall + concrete floor */}
       <group ref={bgRef} name="L01_BG">
-        <pointLight position={[0, 2.2, -0.35]} intensity={4.8} distance={8} decay={1.6} color="#dcd8cf" />
+        <pointLight position={[0, 2.2, -0.35]} intensity={1.55} distance={6.8} decay={1.8} color="#96a3a8" />
         <mesh position={[0, 2.35, -1.65]} receiveShadow material={bgWallMat}>
           <planeGeometry args={[12.5, 6.4]} />
         </mesh>
@@ -487,23 +487,23 @@ export function SceneLayers({ soloLayer }: SceneLayersProps) {
           ref={spotLightRef}
           position={[0.15, 4.4, 0.55]}
           target={spotTarget}
-          intensity={26}
-          angle={0.46}
-          penumbra={0.72}
-          decay={1.85}
+          intensity={19}
+          angle={0.34}
+          penumbra={0.85}
+          decay={2.0}
           distance={12}
-          color="#f4efe4"
+          color="#cdd6cf"
           castShadow
           shadow-mapSize-width={1024}
           shadow-mapSize-height={1024}
           shadow-bias={-0.0004}
         />
-        {/* Subtle cold rim light from behind-left to carve out the chair edges */}
-        <directionalLight ref={rimLightRef} position={[-3.2, 2.6, -2.5]} intensity={0.75} color="#7c93b2" />
+        {/* Cold eerie rim light from behind-left to carve out the chair edges */}
+        <directionalLight ref={rimLightRef} position={[-3.2, 2.6, -2.5]} intensity={0.55} color="#5e7794" />
         {/* Tiny overhead lamp fixture silhouette */}
         <mesh position={[0.08, 4.25, 0.15]}>
           <cylinderGeometry args={[0.12, 0.22, 0.12, 16]} />
-          <meshBasicMaterial color="#ebe6da" />
+          <meshBasicMaterial color="#cbd4cd" />
         </mesh>
         {/* Translucent volumetric cone */}
         <mesh position={[0.06, 2.1, 0.08]} material={volumetricMat}>
