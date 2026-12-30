@@ -14,7 +14,11 @@ const CRT_VERTEX = /* glsl */ `
   varying vec2 vUv;
   void main() {
     vUv = uv;
-    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    // Match Television_01's bulged CRT glass curvature (center proud, edges tucked into rim)
+    vec2 c = uv * 2.0 - 1.0;
+    float curveZ = -0.017 * dot(c, c);
+    vec3 displaced = vec3(position.x, position.y, position.z + curveZ);
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(displaced, 1.0);
   }
 `;
 
@@ -289,13 +293,9 @@ export function SceneLayers() {
 
     const normSize = size.multiplyScalar(scale);
     const restingY = normSize.x * 0.5 - 0.015;
-    // CRT glass sits centered inside the +Z recessed bezel relative to centered TV midpoint
-    const screenPos: [number, number, number] = [
-      -normSize.x * 0.115,
-      normSize.y * 0.005,
-      normSize.z * 0.5 + 0.001,
-    ];
-    const screenSize: [number, number] = [normSize.x * 0.575, normSize.y * 0.72];
+    // Exact curved glass bounds measured directly from Television_01.bin (scaled to 0.44m TV height)
+    const screenPos: [number, number, number] = [-0.087, 0.03, 0.209];
+    const screenSize: [number, number] = [0.33, 0.288];
     return {
       tvModel: clone,
       tvScreenPos: screenPos,
@@ -516,7 +516,7 @@ export function SceneLayers() {
       subjectRef.current.rotation.y = Math.sin(t * 0.25) * 0.015 + tourWeight * 0.04;
     }
     if (rockerRef.current) {
-      rockerRef.current.rotation.x = Math.sin(t * 1.55) * 0.105;
+      rockerRef.current.rotation.x = Math.sin(t * 2.0) * 0.125;
     }
 
     // Wind-blown horizontal ash drift with gentle cursor repulsion
@@ -657,14 +657,14 @@ export function SceneLayers() {
 
       {/* L02_SUBJECT: Empty rocking chair + fallen flashing CRT TV in front of it */}
       <group ref={subjectRef} name="L02_SUBJECT" position={[0, 0, 0]}>
-        <group ref={rockerRef} position={[-0.18, 0, -0.15]} rotation={[0, 0.24, 0]}>
+        <group ref={rockerRef} position={[-0.18, 0, -0.15]} rotation={[0, 0.48, 0]}>
           <primitive object={rockerModel} />
         </group>
 
         <group position={[0.36, tvRestingY, 1.02]} rotation={[0.06, -0.52, -Math.PI / 2 + 0.03]}>
           <primitive object={tvModel} />
           <mesh position={tvScreenPos} material={crtScreenMat}>
-            <planeGeometry args={tvScreenSize} />
+            <planeGeometry args={[tvScreenSize[0], tvScreenSize[1], 10, 10]} />
           </mesh>
           <pointLight
             ref={crtLightRef}
