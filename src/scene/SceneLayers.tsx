@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
-import { computeLayerZ, LAYERS } from './layersConfig';
+import { computeLayerZ, LAYERS, smoothstep } from './layersConfig';
 import { createProceduralTextures } from './proceduralTextures';
 import { sceneRef, syncHudProgress, type LayerId } from '../state/sceneStore';
 
@@ -251,7 +251,8 @@ export function SceneLayers({ soloLayer }: SceneLayersProps) {
     fgAshMat,
   ]);
 
-  // Ref for layer lights to smoothly adjust during soloing
+  // Ref for layer lights to smoothly adjust during soloing / plate focus
+  const wallLightRef = useRef<THREE.PointLight>(null);
   const spotLightRef = useRef<THREE.SpotLight>(null);
   const rimLightRef = useRef<THREE.DirectionalLight>(null);
 
@@ -370,6 +371,13 @@ export function SceneLayers({ soloLayer }: SceneLayersProps) {
       (targetVol - volumetricMat.uniforms.uIntensity.value) * fadeSpeed;
     fgAshMat.opacity += ((soloLayer === 5 ? 0.65 : 0.28 * op5) - fgAshMat.opacity) * fadeSpeed;
 
+    if (wallLightRef.current) {
+      // Smooth bell boost only while the background masonry plate is in focus (0.34 -> 0.56)
+      const bgFocus =
+        smoothstep(0.32, 0.43, p) * (1 - smoothstep(0.49, 0.58, p));
+      const targetWall = 1.55 + bgFocus * 2.15;
+      wallLightRef.current.intensity += (targetWall - wallLightRef.current.intensity) * fadeSpeed;
+    }
     if (spotLightRef.current) {
       const targetSpot = (soloLayer === null || soloLayer === 2 || soloLayer === 4 ? 19 : 7) * flicker;
       spotLightRef.current.intensity += (targetSpot - spotLightRef.current.intensity) * fadeSpeed;
@@ -387,7 +395,7 @@ export function SceneLayers({ soloLayer }: SceneLayersProps) {
 
       {/* L01_BG: Weathered brick & stone backdrop wall + concrete floor */}
       <group ref={bgRef} name="L01_BG">
-        <pointLight position={[0, 2.2, -0.35]} intensity={1.55} distance={6.8} decay={1.8} color="#96a3a8" />
+        <pointLight ref={wallLightRef} position={[0, 2.2, -0.35]} intensity={1.55} distance={6.8} decay={1.8} color="#96a3a8" />
         <mesh position={[0, 2.35, -1.65]} receiveShadow material={bgWallMat}>
           <planeGeometry args={[12.5, 6.4]} />
         </mesh>

@@ -66,12 +66,12 @@ export function CameraRig() {
 
     const keyframes: CameraKeyframe[] = [
       { t: 0.0, pos: [0, 1.08, 5.55 + zPad], look: [0, 0.92, -0.35] },
-      { t: 0.14, pos: [0, 1.65, 10.8 + zPad * 1.15], look: [0, 1.0, -0.8] },
-      { t: 0.26, pos: [isPortrait ? 1.15 : 1.45, 1.15, 5.85 + zPad * 0.55], look: [0, 0.72, 2.5] },
-      { t: 0.45, pos: [isPortrait ? -1.45 : -2.35, 2.05, 2.2 + zPad * 0.8], look: [0, 1.85, -5.5] },
-      { t: 0.64, pos: [isPortrait ? 2.3 : 3.65, 2.45, 6.6 + zPad * 0.7], look: [0, 2.05, 2.0] },
-      { t: 0.8, pos: [isPortrait ? -1.4 : -2.2, 1.35, 6.3 + zPad * 0.65], look: [0.2, 1.25, 3.2] },
-      { t: 0.93, pos: [0, 1.08, 5.55 + zPad], look: [0, 0.92, -0.35] },
+      { t: 0.14, pos: [0.4, 1.65, 10.6 + zPad * 1.15], look: [0, 1.0, -0.8] },
+      { t: 0.28, pos: [isPortrait ? 1.35 : 1.9, 1.06, 5.65 + zPad * 0.55], look: [0, 0.74, 2.4] },
+      { t: 0.46, pos: [isPortrait ? 2.1 : 3.6, 1.95, 2.1 + zPad * 0.75], look: [0, 1.75, -5.5] },
+      { t: 0.64, pos: [isPortrait ? 0.9 : 1.25, 2.9, 6.2 + zPad * 0.65], look: [0, 1.95, 1.9] },
+      { t: 0.8, pos: [isPortrait ? -1.45 : -2.35, 1.4, 6.1 + zPad * 0.65], look: [0.1, 1.2, 3.1] },
+      { t: 0.94, pos: [0, 1.08, 5.55 + zPad], look: [0, 0.92, -0.35] },
       { t: 1.0, pos: [0, 1.08, 5.55 + zPad], look: [0, 0.92, -0.35] },
     ];
 
