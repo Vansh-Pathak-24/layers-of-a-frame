@@ -1,6 +1,7 @@
-import { useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Html } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
+import { Minus, Plus } from 'lucide-react';
 import * as THREE from 'three';
 import { sceneRef, type LayerId } from '../state/sceneStore';
 
@@ -15,7 +16,6 @@ interface StageCardSpec {
   end: number;
   anchor: [number, number, number];
   code: string;
-  blendTag: string;
   title: string;
   description: string;
 }
@@ -23,53 +23,49 @@ interface StageCardSpec {
 const STAGE_CARDS: StageCardSpec[] = [
   {
     layerId: 2,
-    start: 0.18,
-    end: 0.34,
-    anchor: [-0.85, 1.05, 0],
+    start: 0.19,
+    end: 0.35,
+    anchor: [-0.82, 1.05, 0],
     code: '02 / SUBJECT',
-    blendTag: 'OVER',
-    title: 'Monobloc Subject',
+    title: 'Vintage Chair',
     description:
-      'Isolated hero geometry anchoring the frame — sculpted by top-down shadow falloff and cold rim separation.',
+      'The lone focal subject resting under the beam. Key light and crisp diagonal shadows separate its silhouette from the dark room.',
   },
   {
     layerId: 1,
     start: 0.38,
     end: 0.54,
-    anchor: [-1.05, 2.05, -1.6],
+    anchor: [-0.95, 2.05, -1.6],
     code: '01 / PLATE',
-    blendTag: 'NORMAL',
-    title: 'Weathered Masonry Plate',
+    title: 'Brick Wall',
     description:
-      'Deep brick and concrete backdrop pushed back in Z-space to establish scale, grit, and quiet tension.',
+      'Real PBR masonry pushed deep in Z-space. Normal and roughness maps catch the raking graze light to add physical texture.',
   },
   {
     layerId: 4,
     start: 0.56,
     end: 0.72,
-    anchor: [-1.0, 2.25, 0],
-    code: '04 / VOLUMETRICS',
-    blendTag: 'ADD',
-    title: 'Volumetric Key Shaft',
+    anchor: [-0.95, 2.25, 0],
+    code: '04 / LIGHTING',
+    title: 'Key Spotlight',
     description:
-      'Tight overhead sodium-desaturated spotlight paired with a custom GLSL volumetric haze cone.',
+      'Overhead shadow-casting spotlight paired with a custom GLSL volumetric haze cone that gives air visible weight.',
   },
   {
     layerId: 3,
-    start: 0.74,
+    start: 0.73,
     end: 0.88,
     anchor: [0.95, 1.45, 0],
-    code: '03 / FALLOUT',
-    blendTag: 'SCREEN',
-    title: 'Wind Fallout Simulation',
+    code: '03 / PARTICLES',
+    title: 'Wind Particles',
     description:
-      'Multi-depth ash carried horizontally by wind turbulence, parting subtly around cursor movement.',
+      'Layered fallout ash drifting horizontally close to the camera and parting softly as your cursor moves through the wind.',
   },
 ];
 
 /**
- * Displays a descriptive, non-clickable Double-Bezel title card for the layer
- * currently in focus during the scroll tour.
+ * Simple, readable click-to-expand title cards for each component stage.
+ * Clicking expands/collapses the description only — it never hides or disables 3D layers.
  */
 export function LayerLabels3D({ hudProgress }: LayerLabels3DProps) {
   return (
@@ -77,7 +73,7 @@ export function LayerLabels3D({ hudProgress }: LayerLabels3DProps) {
       {STAGE_CARDS.map((card) => {
         const isVisible = hudProgress >= card.start && hudProgress <= card.end;
         const opacity = isVisible
-          ? Math.min(1, Math.min((hudProgress - card.start) / 0.04, (card.end - hudProgress) / 0.04))
+          ? Math.min(1, Math.min((hudProgress - card.start) / 0.035, (card.end - hudProgress) / 0.035))
           : 0;
 
         return (
@@ -101,6 +97,12 @@ interface TrackedCardProps {
 
 function TrackedCard({ spec, visible, opacity }: TrackedCardProps) {
   const groupRef = useRef<THREE.Group>(null);
+  const [expanded, setExpanded] = useState(false);
+
+  // Auto-collapse when scrolling away from this stage
+  useEffect(() => {
+    if (!visible) setExpanded(false);
+  }, [visible]);
 
   useFrame(() => {
     if (!groupRef.current) return;
@@ -123,22 +125,45 @@ function TrackedCard({ spec, visible, opacity }: TrackedCardProps) {
         style={{
           opacity,
           transition: 'opacity 180ms cubic-bezier(0.32, 0.72, 0, 1)',
-          pointerEvents: 'none',
+          pointerEvents: visible ? 'auto' : 'none',
         }}
       >
-        <div className="pointer-events-none select-none rounded-2xl border border-white/12 bg-white/[0.04] p-1 backdrop-blur-xl">
-          <div className="w-[235px] rounded-[calc(1rem-0.25rem)] bg-black/82 px-4 py-3 text-left shadow-[inset_0_1px_1px_rgba(255,255,255,0.12)] sm:w-[265px]">
-            <div className="flex items-center justify-between font-mono text-[9px] uppercase tracking-[0.2em] text-white/45">
-              <span>{spec.code}</span>
-              <span className="text-white/35">{spec.blendTag}</span>
+        <div className="rounded-xl border border-white/15 bg-black/75 p-1 backdrop-blur-xl shadow-lg">
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              setExpanded((prev) => !prev);
+            }}
+            aria-expanded={expanded}
+            className="block w-[220px] rounded-[calc(0.75rem-0.25rem)] px-3.5 py-2.5 text-left transition-colors hover:bg-white/[0.06] cursor-pointer sm:w-[250px]"
+          >
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <div className="font-mono text-[9px] uppercase tracking-[0.18em] text-white/55">
+                  {spec.code}
+                </div>
+                <div className="mt-1 font-sans text-sm font-medium tracking-[-0.01em] text-white sm:text-[15px]">
+                  {spec.title}
+                </div>
+              </div>
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-white/20 text-white/80">
+                {expanded ? <Minus className="h-3 w-3" /> : <Plus className="h-3 w-3" />}
+              </span>
             </div>
-            <h2 className="mt-1.5 font-display text-xl font-normal leading-none text-white sm:text-2xl">
-              {spec.title}
-            </h2>
-            <p className="mt-2 font-sans text-[11px] font-light leading-relaxed text-white/65">
-              {spec.description}
-            </p>
-          </div>
+
+            <div
+              className={`grid transition-[grid-template-rows,opacity] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] ${
+                expanded ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
+              }`}
+            >
+              <div className="overflow-hidden">
+                <p className="mt-2.5 border-t border-white/10 pt-2 font-sans text-xs font-light leading-relaxed text-white/75">
+                  {spec.description}
+                </p>
+              </div>
+            </div>
+          </button>
         </div>
       </Html>
     </group>

@@ -30,6 +30,9 @@ export function CinemaHUD({ hudProgress }: CinemaHUDProps) {
   const titleOpacity = Math.max(0, 1 - Math.pow(t, 1.35));
   const titleBlur = t * 7;
 
+  // Closing statement fades in once all layers lock back into one frame
+  const closingOpacity = Math.max(0, Math.min(1, (hudProgress - 0.92) / 0.06));
+
   return (
     <div className="pointer-events-none fixed inset-0 z-20 overflow-hidden">
       {/* Optical vignette + subtle grain */}
@@ -69,6 +72,18 @@ export function CinemaHUD({ hudProgress }: CinemaHUDProps) {
             <br />
             <span className="italic font-normal lowercase tracking-[-0.01em] text-white/90">of a</span> FRAME
           </h1>
+        </div>
+      )}
+
+      {/* Closing Statement after Slam */}
+      {closingOpacity > 0.005 && (
+        <div
+          className="pointer-events-none fixed inset-x-0 bottom-[11vh] flex justify-center px-6 text-center transition-opacity duration-300"
+          style={{ opacity: closingOpacity }}
+        >
+          <p className="font-sans text-sm font-light tracking-[0.18em] text-white/90 uppercase sm:text-base">
+            All layers make one shot.
+          </p>
         </div>
       )}
     </div>
