@@ -3,14 +3,24 @@ import { useGLTF, useTexture } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { computeLayerZ, LAYERS, smoothstep } from './layersConfig';
-import { createProceduralTextures } from './proceduralTextures';
-import { sceneRef, syncHudProgress, type LayerId } from '../state/sceneStore';
+import { sceneRef, syncActiveStage } from '../state/sceneStore';
 
 const CHAIR_MODEL_URL = '/models/chair/SchoolChair_01_1k.gltf';
 useGLTF.preload(CHAIR_MODEL_URL);
 
-interface SceneLayersProps {
-  soloLayer: LayerId | null;
+function createAshTexture(): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 64;
+  canvas.height = 64;
+  const ctx = canvas.getContext('2d')!;
+  const grad = ctx.createRadialGradient(32, 32, 2, 32, 32, 30);
+  grad.addColorStop(0, 'rgba(240, 238, 232, 1)');
+  grad.addColorStop(0.35, 'rgba(218, 214, 206, 0.7)');
+  grad.addColorStop(0.7, 'rgba(180, 178, 172, 0.16)');
+  grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 64, 64);
+  return new THREE.CanvasTexture(canvas);
 }
 
 const VOLUMETRIC_VERTEX = /* glsl */ `
@@ -96,12 +106,7 @@ function createAshParticles(
   return { positions, baseY, offsetX, offsetY, speeds, phases };
 }
 
-function targetOpacity(layerId: LayerId, soloLayer: LayerId | null): number {
-  if (soloLayer === null) return 1;
-  return soloLayer === layerId ? 1 : 0.09;
-}
-
-export function SceneLayers({ soloLayer }: SceneLayersProps) {
+export function SceneLayers() {
   const bgRef = useRef<THREE.Group>(null);
   const subjectRef = useRef<THREE.Group>(null);
   const fxRef = useRef<THREE.Group>(null);
@@ -114,8 +119,8 @@ export function SceneLayers({ soloLayer }: SceneLayersProps) {
     return obj;
   }, []);
 
-  const textures = useMemo(() => createProceduralTextures(), []);
-  useEffect(() => () => textures.dispose(), [textures]);
+  const ashMap = useMemo(() => createAshTexture(), []);
+  useEffect(() => () => ashMap.dispose(), [ashMap]);
 
   // Real CC0 Poly Haven brick wall PBR maps
   const wallTextures = useTexture({
@@ -189,8 +194,6 @@ export function SceneLayers({ soloLayer }: SceneLayersProps) {
         roughnessMap: wallTextures.roughnessMap,
         roughness: 0.94,
         metalness: 0.03,
-        transparent: true,
-        opacity: 1,
       }),
     [wallTextures]
   );
@@ -198,16 +201,11 @@ export function SceneLayers({ soloLayer }: SceneLayersProps) {
   const floorMat = useMemo(
     () =>
       new THREE.MeshStandardMaterial({
-        color: '#262729',
-        map: textures.floorMap,
-        bumpMap: textures.floorBump,
-        bumpScale: 0.015,
-        roughness: 0.86,
-        metalness: 0.08,
-        transparent: true,
-        opacity: 1,
+        color: '#18191b',
+        roughness: 0.9,
+        metalness: 0.05,
       }),
-    [textures]
+    []
   );
 
   const groundCatcherMat = useMemo(
@@ -248,7 +246,7 @@ export function SceneLayers({ soloLayer }: SceneLayersProps) {
   const ashMat = useMemo(
     () =>
       new THREE.PointsMaterial({
-        map: textures.ashMap,
+        map: ashMap,
         size: 0.048,
         color: '#a8a59e',
         transparent: true,
@@ -257,7 +255,7 @@ export function SceneLayers({ soloLayer }: SceneLayersProps) {
         blending: THREE.AdditiveBlending,
         sizeAttenuation: true,
       }),
-    [textures]
+    [ashMap]
   );
 
   const fgAshData = useMemo(() => createAshParticles(42, [6.6, 4.4, 1.4], -0.1), []);
@@ -270,7 +268,7 @@ export function SceneLayers({ soloLayer }: SceneLayersProps) {
   const fgAshMat = useMemo(
     () =>
       new THREE.PointsMaterial({
-        map: textures.ashMap,
+        map: ashMap,
         size: 0.16,
         color: '#9c9992',
         transparent: true,
@@ -278,7 +276,7 @@ export function SceneLayers({ soloLayer }: SceneLayersProps) {
         depthWrite: false,
         sizeAttenuation: true,
       }),
-    [textures]
+    [ashMap]
   );
 
   useEffect(() => {
@@ -330,8 +328,8 @@ export function SceneLayers({ soloLayer }: SceneLayersProps) {
     sceneRef.slamFlash = Math.max(0, sceneRef.slamFlash - dt * 3.8);
     sceneRef.shake = Math.max(0, sceneRef.shake - dt * 5.2);
 
-    // Sync low-frequency React UI
-    syncHudProgress(p);
+    // Sync discrete stage only (zero React re-renders during smooth scroll)
+    syncActiveStage(p);
 
     // Compute per-layer target Z from sequential scroll tour
     const groups = [bgRef.current, subjectRef.current, fxRef.current, lightRef.current, fgRef.current];
@@ -411,24 +409,14 @@ export function SceneLayers({ soloLayer }: SceneLayersProps) {
     const lightFocus = smoothstep(0.54, 0.61, p) * (1 - smoothstep(0.67, 0.75, p));
     const fxFocus = smoothstep(0.70, 0.77, p) * (1 - smoothstep(0.83, 0.90, p));
 
-    // Smooth opacity transitions for layer soloing + particle focus
+    // Smooth stage-focused transitions
     const fadeSpeed = 1 - Math.exp(-9 * dt);
-    const op1 = targetOpacity(1, soloLayer);
-    const op2 = targetOpacity(2, soloLayer);
-    const op3 = targetOpacity(3, soloLayer);
-    const op4 = targetOpacity(4, soloLayer);
-    const op5 = targetOpacity(5, soloLayer);
-
-    bgWallMat.opacity += (op1 - bgWallMat.opacity) * fadeSpeed;
-    floorMat.opacity += (op1 - floorMat.opacity) * fadeSpeed;
-    const targetAshOp = soloLayer === 3 ? 0.85 : (0.48 + fxFocus * 0.3) * op3;
+    const targetAshOp = 0.48 + fxFocus * 0.3;
     ashMat.opacity += (targetAshOp - ashMat.opacity) * fadeSpeed;
-    // Unused helper suppression when soloing is disabled
-    void op2;
-    const targetVol = (soloLayer === 4 ? 0.26 : (0.11 + lightFocus * 0.13) * op4) * flicker;
+    const targetVol = (0.11 + lightFocus * 0.13) * flicker;
     volumetricMat.uniforms.uIntensity.value +=
       (targetVol - volumetricMat.uniforms.uIntensity.value) * fadeSpeed;
-    const targetFgAshOp = soloLayer === 5 ? 0.5 : (0.22 + fxFocus * 0.24) * op5;
+    const targetFgAshOp = 0.22 + fxFocus * 0.24;
     fgAshMat.opacity += (targetFgAshOp - fgAshMat.opacity) * fadeSpeed;
 
     if (wallLightRef.current) {
@@ -437,13 +425,11 @@ export function SceneLayers({ soloLayer }: SceneLayersProps) {
       wallLightRef.current.intensity += (targetWall - wallLightRef.current.intensity) * fadeSpeed;
     }
     if (spotLightRef.current) {
-      const baseSpot = 34 + chairFocus * 20 + lightFocus * 12;
-      const targetSpot = (soloLayer === null || soloLayer === 2 || soloLayer === 4 ? baseSpot : 12) * flicker;
+      const targetSpot = (34 + chairFocus * 20 + lightFocus * 12) * flicker;
       spotLightRef.current.intensity += (targetSpot - spotLightRef.current.intensity) * fadeSpeed;
     }
     if (rimLightRef.current) {
-      const baseRim = 1.5 + chairFocus * 1.1;
-      const targetRim = soloLayer === null || soloLayer === 2 ? baseRim : 0.4;
+      const targetRim = 1.5 + chairFocus * 1.1;
       rimLightRef.current.intensity += (targetRim - rimLightRef.current.intensity) * fadeSpeed;
     }
   });

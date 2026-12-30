@@ -2,16 +2,16 @@ import { useSyncExternalStore } from 'react';
 import { CinemaHUD } from './components/CinemaHUD';
 import { useVirtualScroll } from './hooks/useVirtualScroll';
 import { StageCanvas } from './scene/StageCanvas';
-import { getUIState, subscribeUIState } from './state/sceneStore';
+import { getActiveStage, subscribeActiveStage } from './state/sceneStore';
 
 export function App() {
   useVirtualScroll();
-  const ui = useSyncExternalStore(subscribeUIState, getUIState, getUIState);
+  const activeStage = useSyncExternalStore(subscribeActiveStage, getActiveStage, getActiveStage);
 
   return (
     <main className="relative h-[100dvh] w-screen overflow-hidden bg-black text-white">
-      <StageCanvas soloLayer={ui.soloLayer} activeStage={ui.activeStage} />
-      <CinemaHUD hudProgress={ui.hudProgress} />
+      <StageCanvas />
+      <CinemaHUD activeStage={activeStage} />
     </main>
   );
 }

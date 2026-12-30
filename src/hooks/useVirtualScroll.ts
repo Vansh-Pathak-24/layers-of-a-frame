@@ -1,18 +1,12 @@
 import { useEffect } from 'react';
-import {
-  getUIState,
-  sceneRef,
-  setActivePanel,
-  setSoloLayer,
-  setTargetProgress,
-} from '../state/sceneStore';
+import { sceneRef, setTargetProgress } from '../state/sceneStore';
 
 const WHEEL_SENSITIVITY = 0.00018;
 const TOUCH_SENSITIVITY = 0.00075;
 const KEY_STEP = 0.045;
-const DETENTS = [0.0, 0.27, 0.46, 0.64, 0.8, 1.0];
-const DETENT_RADIUS = 0.04;
-const DETENT_DELAY_MS = 240;
+const DETENTS = [0.0, 0.26, 0.46, 0.65, 0.82, 1.0];
+const DETENT_RADIUS = 0.065;
+const DETENT_DELAY_MS = 220;
 
 export function useVirtualScroll() {
   useEffect(() => {
@@ -41,7 +35,6 @@ export function useVirtualScroll() {
     };
 
     const onWheel = (e: WheelEvent) => {
-      if (getUIState().activePanel !== 'none') return;
       e.preventDefault();
       const delta = e.deltaMode === 1 ? e.deltaY * 32 : e.deltaY;
       setTargetProgress(sceneRef.targetProgress + delta * WHEEL_SENSITIVITY);
@@ -49,14 +42,12 @@ export function useVirtualScroll() {
     };
 
     const onTouchStart = (e: TouchEvent) => {
-      if (getUIState().activePanel !== 'none') return;
       if (e.touches.length === 1) {
         lastTouchY = e.touches[0].clientY;
       }
     };
 
     const onTouchMove = (e: TouchEvent) => {
-      if (getUIState().activePanel !== 'none') return;
       if (e.touches.length !== 1 || lastTouchY === null) return;
       e.preventDefault();
       const currentY = e.touches[0].clientY;
@@ -72,27 +63,11 @@ export function useVirtualScroll() {
     };
 
     const onPointerMove = (e: PointerEvent) => {
-      const nx = (e.clientX / window.innerWidth) * 2 - 1;
-      const ny = -(e.clientY / window.innerHeight) * 2 + 1;
-      sceneRef.pointer.x = nx;
-      sceneRef.pointer.y = ny;
+      sceneRef.pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+      sceneRef.pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
     };
 
     const onKeyDown = (e: KeyboardEvent) => {
-      const tag = (e.target as HTMLElement | null)?.tagName;
-      if (tag === 'INPUT' || tag === 'TEXTAREA') return;
-
-      if (e.key === 'Escape') {
-        if (getUIState().activePanel !== 'none') {
-          setActivePanel('none');
-        } else if (getUIState().soloLayer !== null) {
-          setSoloLayer(null);
-        }
-        return;
-      }
-
-      if (getUIState().activePanel !== 'none') return;
-
       if (e.key === 'ArrowDown' || e.key === 'ArrowRight' || e.key === ' ') {
         e.preventDefault();
         setTargetProgress(sceneRef.targetProgress + KEY_STEP);
