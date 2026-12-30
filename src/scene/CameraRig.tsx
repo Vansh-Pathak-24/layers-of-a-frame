@@ -68,9 +68,9 @@ export function CameraRig() {
     const keyframes: CameraKeyframe[] = [
       { t: 0.0, pos: [0, 1.02, 4.4 + zPad], look: [0, 0.85, -0.3] },
       { t: 0.13, pos: [0.3, 1.35, 6.8 + zPad * 0.9], look: [0, 0.92, -0.6] },
-      // Chair sticky dwell plateau (0.21 - 0.32)
-      { t: 0.21, pos: [isPortrait ? 0.95 : 1.25, 0.96, 4.65 + zPad * 0.45], look: [0, 0.68, 2.3] },
-      { t: 0.32, pos: [isPortrait ? 0.95 : 1.25, 0.96, 4.65 + zPad * 0.45], look: [0, 0.68, 2.3] },
+      // Chair & CRT sticky dwell plateau (0.21 - 0.32) — full rocker + TV base margin
+      { t: 0.21, pos: [isPortrait ? 0.95 : 1.25, 0.98, 5.15 + zPad * 0.45], look: [0.05, 0.58, 2.3] },
+      { t: 0.32, pos: [isPortrait ? 0.95 : 1.25, 0.98, 5.15 + zPad * 0.45], look: [0.05, 0.58, 2.3] },
       // Background sticky dwell plateau (0.41 - 0.51)
       { t: 0.41, pos: [isPortrait ? 1.3 : 2.0, 1.65, 1.6 + zPad * 0.5], look: [0, 1.55, -5.2] },
       { t: 0.51, pos: [isPortrait ? 1.3 : 2.0, 1.65, 1.6 + zPad * 0.5], look: [0, 1.55, -5.2] },

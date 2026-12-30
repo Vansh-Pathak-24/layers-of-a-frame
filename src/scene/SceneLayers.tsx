@@ -27,12 +27,12 @@ const CRT_FRAGMENT = /* glsl */ `
   }
 
   void main() {
-    // Rounded CRT bezel SDF vignette mask so edges dissolve seamlessly into the TV casing
+    // Rounded CRT bezel SDF vignette mask so edges dissolve cleanly inside the curved TV cutout
     vec2 centered = vUv * 2.0 - 1.0;
-    vec2 b = vec2(0.84, 0.82);
+    vec2 b = vec2(0.76, 0.74);
     vec2 q = abs(centered) - b;
-    float sdf = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - 0.12;
-    float mask = 1.0 - smoothstep(-0.04, 0.03, sdf);
+    float sdf = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - 0.18;
+    float mask = 1.0 - smoothstep(-0.08, 0.02, sdf);
 
     // Fine animated phosphor static noise
     float n = hash(floor(vUv * vec2(160.0, 120.0)) + floor(uTime * 24.0) * 1.37);
@@ -304,13 +304,13 @@ export function SceneLayers() {
     clone.position.set(-center.x * scale, -box.min.y * scale, -center.z * scale);
 
     const normSize = size.multiplyScalar(scale);
-    // CRT glass sits slightly left of center on the +Z front face of Television_01
+    // CRT glass sits up-left of center inside the +Z recessed bezel of Television_01
     const screenPos: [number, number, number] = [
-      -normSize.x * 0.09,
-      normSize.y * 0.5,
-      normSize.z * 0.5 + 0.003,
+      -normSize.x * 0.145,
+      normSize.y * 0.545,
+      normSize.z * 0.5 + 0.001,
     ];
-    const screenSize: [number, number] = [normSize.x * 0.58, normSize.y * 0.68];
+    const screenSize: [number, number] = [normSize.x * 0.54, normSize.y * 0.63];
     return {
       tvModel: clone,
       tvScreenPos: screenPos,
@@ -359,12 +359,12 @@ export function SceneLayers() {
   const floorMat = useMemo(
     () =>
       new THREE.MeshStandardMaterial({
-        color: '#70757a',
+        color: '#8c9196',
         map: floorTextures.map,
         normalMap: floorTextures.normalMap,
-        normalScale: new THREE.Vector2(1.85, 1.85),
+        normalScale: new THREE.Vector2(2.2, 2.2),
         roughnessMap: floorTextures.roughnessMap,
-        roughness: 0.86,
+        roughness: 0.84,
         metalness: 0.08,
       }),
     [floorTextures]
@@ -694,7 +694,7 @@ export function SceneLayers() {
 
       {/* L01_BG: Cold damp brick wall + wide continuous concrete floor */}
       <group ref={bgRef} name="L01_BG">
-        <pointLight ref={wallLightRef} position={[0, 2.3, 0.75]} intensity={3.2} distance={12} decay={1.55} color="#aab6b4" />
+        <pointLight ref={wallLightRef} position={[0, 1.85, 0.85]} intensity={3.2} distance={13} decay={1.5} color="#aab6b4" />
         <mesh position={[0, 3.4, -1.65]} receiveShadow material={bgWallMat}>
           <planeGeometry args={[38, 12]} />
         </mesh>
