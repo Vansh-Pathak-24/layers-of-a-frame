@@ -236,7 +236,7 @@ export function SceneLayers() {
     []
   );
 
-  const ashData = useMemo(() => createAshParticles(220, [8.6, 5.0, 3.6], -0.2), []);
+  const ashData = useMemo(() => createAshParticles(180, [8.6, 5.0, 3.6], -0.2), []);
   const ashGeo = useMemo(() => {
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(ashData.positions, 3));
@@ -258,7 +258,7 @@ export function SceneLayers() {
     [ashMap]
   );
 
-  const fgAshData = useMemo(() => createAshParticles(42, [6.6, 4.4, 1.4], -0.1), []);
+  const fgAshData = useMemo(() => createAshParticles(36, [6.6, 4.4, 1.4], -0.1), []);
   const fgAshGeo = useMemo(() => {
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(fgAshData.positions, 3));
@@ -436,8 +436,9 @@ export function SceneLayers() {
 
   return (
     <group name="LOAF_ROOT">
-      {/* Low cold ambient fill for deep chiaroscuro contrast */}
-      <ambientLight intensity={0.14} color="#8693a1" />
+      {/* Single cheap hemisphere fill for subtle top/bottom studio bounce (0 extra passes) */}
+      <hemisphereLight args={['#3b4a58', '#08090a', 0.48]} />
+      <ambientLight intensity={0.1} color="#8693a1" />
 
       {/* Fixed continuous dark floor shadow-catcher so floor never slices off when L01 moves back */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.004, 3.0]} receiveShadow material={groundCatcherMat}>
@@ -484,15 +485,13 @@ export function SceneLayers() {
           distance={18}
           color="#d7e0dc"
           castShadow
-          shadow-mapSize-width={1024}
-          shadow-mapSize-height={1024}
-          shadow-bias={-0.00025}
-          shadow-radius={2}
+          shadow-mapSize-width={512}
+          shadow-mapSize-height={512}
+          shadow-bias={-0.0004}
+          shadow-radius={3}
         />
         {/* Crisp cold slate rim light carving the chair silhouette against the dark wall */}
         <directionalLight ref={rimLightRef} position={[-3.2, 2.6, 1.2]} intensity={1.5} color="#8da8c4" />
-        {/* Soft low floor bounce so the base of the floor fades smoothly instead of cutting off */}
-        <pointLight position={[0, 0.65, 2.1]} intensity={1.3} distance={9} decay={1.9} color="#7c8791" />
         {/* Tiny overhead lamp fixture silhouette */}
         <mesh position={[0.08, 4.55, 0.18]}>
           <cylinderGeometry args={[0.14, 0.26, 0.12, 16]} />

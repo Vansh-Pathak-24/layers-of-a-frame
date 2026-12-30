@@ -9,13 +9,15 @@ export const StageCanvas = memo(function StageCanvas() {
     <div className="fixed inset-0 h-[100dvh] w-screen bg-black">
       <Canvas
         shadows
-        dpr={[1, 1.5]}
+        dpr={[1, 1.25]}
         camera={{ fov: 36, near: 0.1, far: 45, position: [0, 1.08, 5.55] }}
         gl={{
           antialias: true,
           powerPreference: 'high-performance',
+          stencil: false,
+          depth: true,
           toneMapping: THREE.ACESFilmicToneMapping,
-          toneMappingExposure: 1.05,
+          toneMappingExposure: 1.08,
         }}
       >
         <color attach="background" args={['#020202']} />
