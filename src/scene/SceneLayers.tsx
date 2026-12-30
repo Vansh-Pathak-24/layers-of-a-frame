@@ -5,8 +5,55 @@ import * as THREE from 'three';
 import { computeLayerZ, LAYERS, smoothstep } from './layersConfig';
 import { sceneRef, syncActiveStage } from '../state/sceneStore';
 
-const CHAIR_MODEL_URL = '/models/chair/SchoolChair_01_1k.gltf';
-useGLTF.preload(CHAIR_MODEL_URL);
+const ROCKING_CHAIR_URL = '/models/rocking_chair/Rockingchair_01_1k.gltf';
+const TV_MODEL_URL = '/models/tv/Television_01_1k.gltf';
+useGLTF.preload(ROCKING_CHAIR_URL);
+useGLTF.preload(TV_MODEL_URL);
+
+const CRT_VERTEX = /* glsl */ `
+  varying vec2 vUv;
+  void main() {
+    vUv = uv;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }
+`;
+
+const CRT_FRAGMENT = /* glsl */ `
+  uniform float uTime;
+  varying vec2 vUv;
+
+  float hash(vec2 p) {
+    return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
+  }
+
+  void main() {
+    // Rounded CRT bezel SDF vignette mask so edges dissolve seamlessly into the TV casing
+    vec2 centered = vUv * 2.0 - 1.0;
+    vec2 b = vec2(0.84, 0.82);
+    vec2 q = abs(centered) - b;
+    float sdf = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - 0.12;
+    float mask = 1.0 - smoothstep(-0.04, 0.03, sdf);
+
+    // Fine animated phosphor static noise
+    float n = hash(floor(vUv * vec2(160.0, 120.0)) + floor(uTime * 24.0) * 1.37);
+    float staticBand = mix(0.62, 1.0, n);
+
+    // Subtle horizontal scanlines + slow rolling sync band
+    float scan = 0.82 + 0.18 * sin(vUv.y * 210.0);
+    float syncY = fract(-uTime * 0.18);
+    float syncBand = 0.18 * exp(-pow((vUv.y - syncY) * 9.0, 2.0));
+
+    // Inner tube curvature vignette
+    float glowFalloff = 1.0 - smoothstep(0.2, 1.25, length(centered));
+    float lum = (staticBand * scan + syncBand) * (0.58 + 0.42 * glowFalloff);
+
+    vec3 deepCyan = vec3(0.369, 0.529, 0.600);  // #5e8799
+    vec3 paleIce = vec3(0.800, 0.910, 0.949);   // #cce8f2
+    vec3 color = mix(deepCyan, paleIce, smoothstep(0.35, 1.05, lum)) * (0.95 + 0.25 * lum);
+
+    gl_FragColor = vec4(color, mask * 0.94);
+  }
+`;
 
 function createAshTexture(): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
@@ -113,6 +160,9 @@ export function SceneLayers() {
   const lightRef = useRef<THREE.Group>(null);
   const fgRef = useRef<THREE.Group>(null);
 
+  const rockerRef = useRef<THREE.Group>(null);
+  const crtLightRef = useRef<THREE.PointLight>(null);
+
   const spotTarget = useMemo(() => {
     const obj = new THREE.Object3D();
     obj.position.set(0, 0.35, 0.2);
@@ -150,16 +200,16 @@ export function SceneLayers() {
     Object.values(floorTextures).forEach((tex) => {
       tex.wrapS = THREE.RepeatWrapping;
       tex.wrapT = THREE.RepeatWrapping;
-      tex.repeat.set(7, 7);
+      tex.repeat.set(3.2, 3.2);
       tex.needsUpdate = true;
     });
     floorTextures.map.colorSpace = THREE.SRGBColorSpace;
   }, [floorTextures]);
 
-  // Real CC0 Poly Haven 3D chair model, graded to weathered dark charcoal-steel
-  const { scene: rawChairScene } = useGLTF(CHAIR_MODEL_URL);
-  const { chairModel, clonedChairMats } = useMemo(() => {
-    const clone = rawChairScene.clone(true);
+  // Real CC0 Poly Haven Rockingchair_01, graded to weathered monochrome ash-wood
+  const { scene: rawRockerScene } = useGLTF(ROCKING_CHAIR_URL);
+  const { rockerModel, clonedRockerMats } = useMemo(() => {
+    const clone = rawRockerScene.clone(true);
     const mats: THREE.Material[] = [];
     clone.traverse((child) => {
       if ((child as THREE.Mesh).isMesh) {
@@ -171,9 +221,9 @@ export function SceneLayers() {
           const nextList = origList.map((m) => {
             const cloned = m.clone();
             if (cloned instanceof THREE.MeshStandardMaterial) {
-              cloned.color.set('#9b9e9c');
-              cloned.roughness = Math.max(cloned.roughness, 0.52);
-              cloned.metalness = Math.min(cloned.metalness, 0.28);
+              cloned.color.set('#929492');
+              cloned.roughness = Math.max(cloned.roughness, 0.56);
+              cloned.metalness = Math.min(cloned.metalness, 0.25);
             }
             mats.push(cloned);
             return cloned;
@@ -182,23 +232,89 @@ export function SceneLayers() {
         }
       }
     });
-    // Measure raw bounds and normalize to ~1.15m height, centered in X/Z, grounded on y=0
     const box = new THREE.Box3().setFromObject(clone);
     const size = new THREE.Vector3();
     const center = new THREE.Vector3();
     box.getSize(size);
     box.getCenter(center);
-    const scale = size.y > 0.001 ? 1.15 / size.y : 1;
+    const scale = size.y > 0.001 ? 1.12 / size.y : 1;
     clone.scale.setScalar(scale);
     clone.position.set(-center.x * scale, -box.min.y * scale, -center.z * scale);
-    return { chairModel: clone, clonedChairMats: mats };
-  }, [rawChairScene]);
+    return { rockerModel: clone, clonedRockerMats: mats };
+  }, [rawRockerScene]);
+
+  // Real CC0 Poly Haven Television_01 CRT on the floor beside the rocking chair
+  const { scene: rawTvScene } = useGLTF(TV_MODEL_URL);
+  const { tvModel, tvScreenPos, tvScreenSize, clonedTvMats } = useMemo(() => {
+    const clone = rawTvScene.clone(true);
+    const mats: THREE.Material[] = [];
+    clone.traverse((child) => {
+      if ((child as THREE.Mesh).isMesh) {
+        const mesh = child as THREE.Mesh;
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        if (mesh.material) {
+          const origList = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+          const nextList = origList.map((m) => {
+            const cloned = m.clone();
+            if (cloned instanceof THREE.MeshStandardMaterial) {
+              cloned.color.set('#787c80');
+              cloned.roughness = Math.max(cloned.roughness, 0.5);
+              cloned.metalness = Math.min(cloned.metalness, 0.32);
+            }
+            mats.push(cloned);
+            return cloned;
+          });
+          mesh.material = Array.isArray(mesh.material) ? nextList : nextList[0];
+        }
+      }
+    });
+    const box = new THREE.Box3().setFromObject(clone);
+    const size = new THREE.Vector3();
+    const center = new THREE.Vector3();
+    box.getSize(size);
+    box.getCenter(center);
+    const scale = size.y > 0.001 ? 0.44 / size.y : 1;
+    clone.scale.setScalar(scale);
+    clone.position.set(-center.x * scale, -box.min.y * scale, -center.z * scale);
+
+    const normSize = size.multiplyScalar(scale);
+    // CRT glass sits slightly left of center on the +Z front face of Television_01
+    const screenPos: [number, number, number] = [
+      -normSize.x * 0.09,
+      normSize.y * 0.5,
+      normSize.z * 0.5 + 0.003,
+    ];
+    const screenSize: [number, number] = [normSize.x * 0.58, normSize.y * 0.68];
+    return {
+      tvModel: clone,
+      tvScreenPos: screenPos,
+      tvScreenSize: screenSize,
+      clonedTvMats: mats,
+    };
+  }, [rawTvScene]);
+
+  const crtScreenMat = useMemo(
+    () =>
+      new THREE.ShaderMaterial({
+        vertexShader: CRT_VERTEX,
+        fragmentShader: CRT_FRAGMENT,
+        uniforms: {
+          uTime: { value: 0 },
+        },
+        transparent: true,
+        depthWrite: false,
+      }),
+    []
+  );
 
   useEffect(() => {
     return () => {
-      clonedChairMats.forEach((m) => m.dispose());
+      clonedRockerMats.forEach((m) => m.dispose());
+      clonedTvMats.forEach((m) => m.dispose());
+      crtScreenMat.dispose();
     };
-  }, [clonedChairMats]);
+  }, [clonedRockerMats, clonedTvMats, crtScreenMat]);
 
   // Materials we can smoothly fade during solo inspection
   const bgWallMat = useMemo(
@@ -218,13 +334,13 @@ export function SceneLayers() {
   const floorMat = useMemo(
     () =>
       new THREE.MeshStandardMaterial({
-        color: '#3c3f42',
+        color: '#70757a',
         map: floorTextures.map,
         normalMap: floorTextures.normalMap,
-        normalScale: new THREE.Vector2(1.4, 1.4),
+        normalScale: new THREE.Vector2(1.85, 1.85),
         roughnessMap: floorTextures.roughnessMap,
-        roughness: 0.9,
-        metalness: 0.06,
+        roughness: 0.86,
+        metalness: 0.08,
       }),
     [floorTextures]
   );
@@ -438,6 +554,9 @@ export function SceneLayers() {
     updateWindParticles(ashGeo, ashData, 4.6, 2.2, 0.14);
     updateWindParticles(fgAshGeo, fgAshData, 4.0, 2.9, 0.18);
 
+    // Animate CRT static shader
+    crtScreenMat.uniforms.uTime.value = t;
+
     // Update volumetric shader time (steady beam, zero flicker)
     volumetricMat.uniforms.uTime.value = t;
     coreVolumetricMat.uniforms.uTime.value = t;
@@ -511,9 +630,26 @@ export function SceneLayers() {
         </mesh>
       </group>
 
-      {/* L02_SUBJECT: CC0 Poly Haven SchoolChair_01 */}
-      <group ref={subjectRef} name="L02_SUBJECT" position={[0, 0, 0]} rotation={[0, 0.32, 0]}>
-        <primitive object={chairModel} />
+      {/* L02_SUBJECT: CC0 Rockingchair_01 + glowing Television_01 CRT on the floor */}
+      <group ref={subjectRef} name="L02_SUBJECT" position={[0, 0, 0]}>
+        <group ref={rockerRef} position={[-0.28, 0, 0]} rotation={[0, 0.34, 0]}>
+          <primitive object={rockerModel} />
+        </group>
+
+        <group position={[0.54, 0, 0.24]} rotation={[0, -0.42, 0]}>
+          <primitive object={tvModel} />
+          <mesh position={tvScreenPos} material={crtScreenMat}>
+            <planeGeometry args={tvScreenSize} />
+          </mesh>
+          <pointLight
+            ref={crtLightRef}
+            position={[tvScreenPos[0], tvScreenPos[1], tvScreenPos[2] + 0.18]}
+            color="#7fb4c9"
+            intensity={2.6}
+            distance={2.9}
+            decay={2.0}
+          />
+        </group>
       </group>
 
       {/* L03_FX: Wind-blown fallout ash shifted closer toward camera */}
