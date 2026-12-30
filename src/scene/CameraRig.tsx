@@ -73,12 +73,12 @@ export function CameraRig() {
       // Background sticky dwell plateau (0.41 - 0.51)
       { t: 0.41, pos: [isPortrait ? 1.3 : 2.0, 1.65, 1.6 + zPad * 0.5], look: [0, 1.55, -5.2] },
       { t: 0.51, pos: [isPortrait ? 1.3 : 2.0, 1.65, 1.6 + zPad * 0.5], look: [0, 1.55, -5.2] },
-      // Lighting sticky dwell plateau (0.60 - 0.70)
-      { t: 0.6, pos: [isPortrait ? 0.6 : 0.85, 2.15, 4.8 + zPad * 0.5], look: [0, 1.75, 1.7] },
-      { t: 0.7, pos: [isPortrait ? 0.6 : 0.85, 2.15, 4.8 + zPad * 0.5], look: [0, 1.75, 1.7] },
-      // Particles sticky dwell plateau (0.78 - 0.86)
-      { t: 0.78, pos: [isPortrait ? -1.0 : -1.55, 1.25, 4.85 + zPad * 0.5], look: [0.1, 1.1, 2.9] },
-      { t: 0.86, pos: [isPortrait ? -1.0 : -1.55, 1.25, 4.85 + zPad * 0.5], look: [0.1, 1.1, 2.9] },
+      // Lighting sticky dwell plateau (0.60 - 0.70) — chair centered-lower inside the beam
+      { t: 0.6, pos: [isPortrait ? 0.45 : 0.7, 1.55, 5.15 + zPad * 0.45], look: [0, 1.35, 1.15] },
+      { t: 0.7, pos: [isPortrait ? 0.45 : 0.7, 1.55, 5.15 + zPad * 0.45], look: [0, 1.35, 1.15] },
+      // Particles sticky dwell plateau (0.78 - 0.86) — lit chair balanced left-third under wind stream
+      { t: 0.78, pos: [isPortrait ? -0.65 : -1.05, 1.18, 4.75 + zPad * 0.45], look: [0.15, 0.95, 1.35] },
+      { t: 0.86, pos: [isPortrait ? -0.65 : -1.05, 1.18, 4.75 + zPad * 0.45], look: [0.15, 0.95, 1.35] },
       { t: 0.94, pos: [0, 1.02, 4.4 + zPad], look: [0, 0.85, -0.3] },
       { t: 1.0, pos: [0, 1.02, 4.4 + zPad], look: [0, 0.85, -0.3] },
     ];

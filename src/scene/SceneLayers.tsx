@@ -461,6 +461,9 @@ export function SceneLayers() {
     const targetFgAshOp = 0.34 + fxFocus * 0.34;
     fgAshMat.opacity += (targetFgAshOp - fgAshMat.opacity) * fadeSpeed;
 
+    // Keep spotlight target locked directly onto the chair's live Z position
+    spotTarget.position.z = sceneRef.layerZ[2];
+
     if (wallLightRef.current) {
       // Keep brick wall eerily illuminated; boost strongly on Background focus
       const targetWall = 3.2 - chairFocus * 0.9 + bgFocus * 5.0;
@@ -473,6 +476,11 @@ export function SceneLayers() {
     if (rimLightRef.current) {
       const targetRim = 1.8 + chairFocus * 1.6;
       rimLightRef.current.intensity += (targetRim - rimLightRef.current.intensity) * fadeSpeed;
+      // Codrops-inspired pointer-reactive rim sheen across the chair & damp wall
+      const rx = -3.2 + sceneRef.pointer.x * 2.4;
+      const ry = 2.6 + sceneRef.pointer.y * 0.9;
+      rimLightRef.current.position.x += (rx - rimLightRef.current.position.x) * (1 - Math.exp(-4.5 * dt));
+      rimLightRef.current.position.y += (ry - rimLightRef.current.position.y) * (1 - Math.exp(-4.5 * dt));
     }
   });
 
