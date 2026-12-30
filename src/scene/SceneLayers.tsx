@@ -1,9 +1,13 @@
 import { useEffect, useMemo, useRef } from 'react';
+import { useGLTF, useTexture } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { computeLayerZ, LAYERS, smoothstep } from './layersConfig';
 import { createProceduralTextures } from './proceduralTextures';
 import { sceneRef, syncHudProgress, type LayerId } from '../state/sceneStore';
+
+const CHAIR_MODEL_URL = '/models/chair/SchoolChair_01_1k.gltf';
+useGLTF.preload(CHAIR_MODEL_URL);
 
 interface SceneLayersProps {
   soloLayer: LayerId | null;
@@ -113,19 +117,61 @@ export function SceneLayers({ soloLayer }: SceneLayersProps) {
   const textures = useMemo(() => createProceduralTextures(), []);
   useEffect(() => () => textures.dispose(), [textures]);
 
+  // Real CC0 Poly Haven brick wall PBR maps
+  const wallTextures = useTexture({
+    map: '/textures/wall/brick_wall_001_diffuse_1k.jpg',
+    normalMap: '/textures/wall/brick_wall_001_nor_gl_1k.jpg',
+    roughnessMap: '/textures/wall/brick_wall_001_rough_1k.jpg',
+  });
+
+  useEffect(() => {
+    Object.values(wallTextures).forEach((tex) => {
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(3.2, 1.8);
+      tex.needsUpdate = true;
+    });
+    wallTextures.map.colorSpace = THREE.SRGBColorSpace;
+  }, [wallTextures]);
+
+  // Real CC0 Poly Haven 3D chair model
+  const { scene: rawChairScene } = useGLTF(CHAIR_MODEL_URL);
+  const chairModel = useMemo(() => {
+    const clone = rawChairScene.clone(true);
+    clone.traverse((child) => {
+      if ((child as THREE.Mesh).isMesh) {
+        const mesh = child as THREE.Mesh;
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+      }
+    });
+    // Measure raw bounds and normalize to ~1.15m height, centered in X/Z, grounded on y=0
+    const box = new THREE.Box3().setFromObject(clone);
+    const size = new THREE.Vector3();
+    const center = new THREE.Vector3();
+    box.getSize(size);
+    box.getCenter(center);
+    const scale = size.y > 0.001 ? 1.15 / size.y : 1;
+    clone.scale.setScalar(scale);
+    clone.position.set(-center.x * scale, -box.min.y * scale, -center.z * scale);
+    return clone;
+  }, [rawChairScene]);
+
   // Materials we can smoothly fade during solo inspection
   const bgWallMat = useMemo(
     () =>
       new THREE.MeshStandardMaterial({
-        map: textures.brickMap,
-        bumpMap: textures.brickBump,
-        bumpScale: 0.045,
+        color: '#9e9c98',
+        map: wallTextures.map,
+        normalMap: wallTextures.normalMap,
+        normalScale: new THREE.Vector2(1.35, 1.35),
+        roughnessMap: wallTextures.roughnessMap,
         roughness: 0.92,
-        metalness: 0.05,
+        metalness: 0.04,
         transparent: true,
         opacity: 1,
       }),
-    [textures]
+    [wallTextures]
   );
 
   const floorMat = useMemo(
@@ -140,30 +186,6 @@ export function SceneLayers({ soloLayer }: SceneLayersProps) {
         opacity: 1,
       }),
     [textures]
-  );
-
-  const chairMat = useMemo(
-    () =>
-      new THREE.MeshStandardMaterial({
-        color: '#d8d5cc',
-        roughness: 0.56,
-        metalness: 0.04,
-        transparent: true,
-        opacity: 1,
-      }),
-    []
-  );
-
-  const chairShadowAccentMat = useMemo(
-    () =>
-      new THREE.MeshStandardMaterial({
-        color: '#b8b4aa',
-        roughness: 0.68,
-        metalness: 0.06,
-        transparent: true,
-        opacity: 1,
-      }),
-    []
   );
 
   const volumetricMat = useMemo(
@@ -231,8 +253,6 @@ export function SceneLayers({ soloLayer }: SceneLayersProps) {
     return () => {
       bgWallMat.dispose();
       floorMat.dispose();
-      chairMat.dispose();
-      chairShadowAccentMat.dispose();
       volumetricMat.dispose();
       ashGeo.dispose();
       ashMat.dispose();
@@ -242,8 +262,6 @@ export function SceneLayers({ soloLayer }: SceneLayersProps) {
   }, [
     bgWallMat,
     floorMat,
-    chairMat,
-    chairShadowAccentMat,
     volumetricMat,
     ashGeo,
     ashMat,
@@ -363,9 +381,9 @@ export function SceneLayers({ soloLayer }: SceneLayersProps) {
 
     bgWallMat.opacity += (op1 - bgWallMat.opacity) * fadeSpeed;
     floorMat.opacity += (op1 - floorMat.opacity) * fadeSpeed;
-    chairMat.opacity += (op2 - chairMat.opacity) * fadeSpeed;
-    chairShadowAccentMat.opacity += (op2 - chairShadowAccentMat.opacity) * fadeSpeed;
     ashMat.opacity += ((soloLayer === 3 ? 0.98 : 0.72 * op3) - ashMat.opacity) * fadeSpeed;
+    // Unused helper suppression when soloing is disabled
+    void op2;
     const targetVol = (soloLayer === 4 ? 0.34 : 0.17 * op4) * flicker;
     volumetricMat.uniforms.uIntensity.value +=
       (targetVol - volumetricMat.uniforms.uIntensity.value) * fadeSpeed;
@@ -409,78 +427,9 @@ export function SceneLayers({ soloLayer }: SceneLayersProps) {
         </mesh>
       </group>
 
-      {/* L02_SUBJECT: Procedural Monobloc Chair */}
-      <group ref={subjectRef} name="L02_SUBJECT" position={[0, 0, 0]} rotation={[0, 0.22, 0]}>
-        {/* Seat pan */}
-        <mesh position={[0, 0.46, 0]} castShadow receiveShadow material={chairMat}>
-          <boxGeometry args={[0.56, 0.055, 0.54]} />
-        </mesh>
-        {/* Rounded front seat lip */}
-        <mesh
-          position={[0, 0.452, 0.265]}
-          rotation={[0, 0, Math.PI / 2]}
-          castShadow
-          receiveShadow
-          material={chairMat}
-        >
-          <cylinderGeometry args={[0.028, 0.028, 0.558, 12]} />
-        </mesh>
-
-        {/* Slightly reclined backrest frame */}
-        <group position={[0, 0.48, -0.25]} rotation={[-0.14, 0, 0]}>
-          {/* Outer vertical stiles */}
-          <mesh position={[-0.255, 0.34, 0]} castShadow receiveShadow material={chairMat}>
-            <boxGeometry args={[0.05, 0.68, 0.045]} />
-          </mesh>
-          <mesh position={[0.255, 0.34, 0]} castShadow receiveShadow material={chairMat}>
-            <boxGeometry args={[0.05, 0.68, 0.045]} />
-          </mesh>
-          {/* Top crest rail */}
-          <mesh position={[0, 0.65, 0]} castShadow receiveShadow material={chairMat}>
-            <boxGeometry args={[0.56, 0.095, 0.05]} />
-          </mesh>
-          {/* Bottom rail */}
-          <mesh position={[0, 0.04, 0]} castShadow receiveShadow material={chairShadowAccentMat}>
-            <boxGeometry args={[0.51, 0.05, 0.042]} />
-          </mesh>
-          {/* 3 vertical backrest slats (iconic monobloc silhouette) */}
-          {[-0.125, 0, 0.125].map((x) => (
-            <mesh key={x} position={[x, 0.33, 0.004]} castShadow receiveShadow material={chairMat}>
-              <boxGeometry args={[0.068, 0.56, 0.026]} />
-            </mesh>
-          ))}
-        </group>
-
-        {/* Armrests */}
-        {[-0.275, 0.275].map((side) => (
-          <group key={side}>
-            <mesh position={[side, 0.68, -0.02]} castShadow receiveShadow material={chairMat}>
-              <boxGeometry args={[0.052, 0.036, 0.48]} />
-            </mesh>
-            <mesh position={[side, 0.565, 0.2]} rotation={[0.08, 0, 0]} castShadow receiveShadow material={chairShadowAccentMat}>
-              <boxGeometry args={[0.042, 0.22, 0.042]} />
-            </mesh>
-          </group>
-        ))}
-
-        {/* 4 tapered splayed legs */}
-        {[
-          { x: -0.24, z: 0.22, rx: 0.07, rz: -0.055 },
-          { x: 0.24, z: 0.22, rx: 0.07, rz: 0.055 },
-          { x: -0.24, z: -0.22, rx: -0.08, rz: -0.055 },
-          { x: 0.24, z: -0.22, rx: -0.08, rz: 0.055 },
-        ].map((leg, i) => (
-          <mesh
-            key={i}
-            position={[leg.x, 0.228, leg.z]}
-            rotation={[leg.rx, 0, leg.rz]}
-            castShadow
-            receiveShadow
-            material={chairShadowAccentMat}
-          >
-            <cylinderGeometry args={[0.024, 0.017, 0.465, 8]} />
-          </mesh>
-        ))}
+      {/* L02_SUBJECT: CC0 Poly Haven SchoolChair_01 */}
+      <group ref={subjectRef} name="L02_SUBJECT" position={[0, 0, 0]} rotation={[0, 0.32, 0]}>
+        <primitive object={chairModel} />
       </group>
 
       {/* L03_FX: Drifting fallout ash particles */}
