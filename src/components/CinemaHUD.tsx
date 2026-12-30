@@ -53,20 +53,21 @@ export function CinemaHUD({ hudProgress }: CinemaHUDProps) {
         style={{ height: showLetterbox ? 'clamp(28px, 5.2vh, 54px)' : '0px' }}
       />
 
-      {/* Bare Title — zooms through the camera on scroll */}
+      {/* Bare Title — raised above the chair, zooms through the camera on scroll */}
       {titleOpacity > 0.005 && (
-        <div className="pointer-events-none fixed inset-0 flex items-center justify-center px-6 text-center">
+        <div className="pointer-events-none fixed inset-0 flex items-start justify-center px-6 pt-[11vh] text-center sm:pt-[12vh]">
           <h1
-            className="font-display text-[clamp(2.4rem,9.2vw,7.4rem)] font-extrabold leading-[0.88] tracking-[-0.03em] text-white mix-blend-difference will-change-transform"
+            className="font-display text-[clamp(3.2rem,10.5vw,8.6rem)] font-normal uppercase leading-[0.86] tracking-[-0.02em] text-white mix-blend-difference will-change-transform"
             style={{
               transform: `scale(${titleScale.toFixed(4)})`,
-              transformOrigin: 'center center',
+              transformOrigin: '50% 32%',
               opacity: titleOpacity,
               filter: titleBlur > 0.05 ? `blur(${titleBlur.toFixed(2)}px)` : 'none',
             }}
           >
-            LAYERS OF
-            <br />A FRAME
+            LAYERS
+            <br />
+            <span className="italic font-normal lowercase tracking-[-0.01em] text-white/90">of a</span> FRAME
           </h1>
         </div>
       )}
