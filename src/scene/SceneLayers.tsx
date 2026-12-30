@@ -129,6 +129,13 @@ export function SceneLayers() {
     roughnessMap: '/textures/wall/brick_wall_001_rough_1k.jpg',
   });
 
+  // Real CC0 Poly Haven damaged concrete floor PBR maps
+  const floorTextures = useTexture({
+    map: '/textures/floor/concrete_floor_damaged_01_diff_1k.jpg',
+    normalMap: '/textures/floor/concrete_floor_damaged_01_nor_gl_1k.jpg',
+    roughnessMap: '/textures/floor/concrete_floor_damaged_01_rough_1k.jpg',
+  });
+
   useEffect(() => {
     Object.values(wallTextures).forEach((tex) => {
       tex.wrapS = THREE.RepeatWrapping;
@@ -138,6 +145,16 @@ export function SceneLayers() {
     });
     wallTextures.map.colorSpace = THREE.SRGBColorSpace;
   }, [wallTextures]);
+
+  useEffect(() => {
+    Object.values(floorTextures).forEach((tex) => {
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(7, 7);
+      tex.needsUpdate = true;
+    });
+    floorTextures.map.colorSpace = THREE.SRGBColorSpace;
+  }, [floorTextures]);
 
   // Real CC0 Poly Haven 3D chair model, graded to weathered dark charcoal-steel
   const { scene: rawChairScene } = useGLTF(CHAIR_MODEL_URL);
@@ -190,7 +207,7 @@ export function SceneLayers() {
         color: '#5a5d60',
         map: wallTextures.map,
         normalMap: wallTextures.normalMap,
-        normalScale: new THREE.Vector2(1.5, 1.5),
+        normalScale: new THREE.Vector2(1.85, 1.85),
         roughnessMap: wallTextures.roughnessMap,
         roughness: 0.94,
         metalness: 0.03,
@@ -201,11 +218,15 @@ export function SceneLayers() {
   const floorMat = useMemo(
     () =>
       new THREE.MeshStandardMaterial({
-        color: '#18191b',
+        color: '#3c3f42',
+        map: floorTextures.map,
+        normalMap: floorTextures.normalMap,
+        normalScale: new THREE.Vector2(1.4, 1.4),
+        roughnessMap: floorTextures.roughnessMap,
         roughness: 0.9,
-        metalness: 0.05,
+        metalness: 0.06,
       }),
-    []
+    [floorTextures]
   );
 
   const groundCatcherMat = useMemo(
