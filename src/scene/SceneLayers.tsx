@@ -292,10 +292,10 @@ export function SceneLayers() {
     // CRT glass sits centered inside the +Z recessed bezel relative to centered TV midpoint
     const screenPos: [number, number, number] = [
       -normSize.x * 0.115,
-      normSize.y * 0.045,
+      normSize.y * 0.005,
       normSize.z * 0.5 + 0.001,
     ];
-    const screenSize: [number, number] = [normSize.x * 0.575, normSize.y * 0.63];
+    const screenSize: [number, number] = [normSize.x * 0.575, normSize.y * 0.72];
     return {
       tvModel: clone,
       tvScreenPos: screenPos,
@@ -516,7 +516,7 @@ export function SceneLayers() {
       subjectRef.current.rotation.y = Math.sin(t * 0.25) * 0.015 + tourWeight * 0.04;
     }
     if (rockerRef.current) {
-      rockerRef.current.rotation.x = Math.sin(t * 1.65) * 0.055;
+      rockerRef.current.rotation.x = Math.sin(t * 1.55) * 0.105;
     }
 
     // Wind-blown horizontal ash drift with gentle cursor repulsion
