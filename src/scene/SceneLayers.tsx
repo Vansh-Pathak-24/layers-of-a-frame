@@ -20,6 +20,7 @@ const CRT_VERTEX = /* glsl */ `
 
 const CRT_FRAGMENT = /* glsl */ `
   uniform float uTime;
+  uniform float uFlash;
   varying vec2 vUv;
 
   float hash(vec2 p) {
@@ -34,24 +35,31 @@ const CRT_FRAGMENT = /* glsl */ `
     float sdf = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - 0.18;
     float mask = 1.0 - smoothstep(-0.08, 0.02, sdf);
 
+    // Brief horizontal signal tear during voltage surges
+    float tearAmt = step(1.05, uFlash) * (sin(vUv.y * 42.0 + uTime * 35.0) * 0.035);
+    vec2 uv = vec2(vUv.x + tearAmt, vUv.y);
+
     // Fine animated phosphor static noise
-    float n = hash(floor(vUv * vec2(160.0, 120.0)) + floor(uTime * 24.0) * 1.37);
-    float staticBand = mix(0.62, 1.0, n);
+    float n = hash(floor(uv * vec2(160.0, 120.0)) + floor(uTime * 28.0) * 1.37);
+    float staticBand = mix(0.56, 1.0, n);
 
     // Subtle horizontal scanlines + slow rolling sync band
-    float scan = 0.82 + 0.18 * sin(vUv.y * 210.0);
-    float syncY = fract(-uTime * 0.18);
-    float syncBand = 0.18 * exp(-pow((vUv.y - syncY) * 9.0, 2.0));
+    float scan = 0.8 + 0.2 * sin(uv.y * 210.0);
+    float syncY = fract(-uTime * 0.22);
+    float syncBand = 0.22 * exp(-pow((uv.y - syncY) * 8.5, 2.0));
 
-    // Inner tube curvature vignette
+    // Inner tube curvature vignette scaled by irregular dying-CRT flash signal
     float glowFalloff = 1.0 - smoothstep(0.2, 1.25, length(centered));
     float lum = (staticBand * scan + syncBand) * (0.58 + 0.42 * glowFalloff);
 
-    vec3 deepCyan = vec3(0.369, 0.529, 0.600);  // #5e8799
-    vec3 paleIce = vec3(0.800, 0.910, 0.949);   // #cce8f2
-    vec3 color = mix(deepCyan, paleIce, smoothstep(0.35, 1.05, lum)) * (0.95 + 0.25 * lum);
+    vec3 deepCyan = vec3(0.320, 0.490, 0.570);  // moody deep phosphor
+    vec3 paleIce = vec3(0.840, 0.940, 0.985);   // stark surge flash
+    vec3 baseColor = mix(deepCyan, paleIce, smoothstep(0.3, 1.0, lum)) * (0.9 + 0.3 * lum);
+    // Dark dropout dips and bright surge flashes
+    float intensity = mix(0.08, 1.35, clamp(uFlash / 1.35, 0.0, 1.25));
+    vec3 color = baseColor * intensity;
 
-    gl_FragColor = vec4(color, mask * 0.94);
+    gl_FragColor = vec4(color, mask * mix(0.86, 0.98, clamp(uFlash, 0.0, 1.0)));
   }
 `;
 
@@ -245,7 +253,7 @@ export function SceneLayers() {
 
   // Real CC0 Poly Haven Television_01 CRT on the floor beside the rocking chair
   const { scene: rawTvScene } = useGLTF(TV_MODEL_URL);
-  const { tvModel, tvScreenPos, tvScreenSize, clonedTvMats } = useMemo(() => {
+  const { tvModel, tvScreenPos, tvScreenSize, tvRestingY, clonedTvMats } = useMemo(() => {
     const clone = rawTvScene.clone(true);
     const mats: THREE.Material[] = [];
     clone.traverse((child) => {
@@ -276,13 +284,15 @@ export function SceneLayers() {
     box.getCenter(center);
     const scale = size.y > 0.001 ? 0.44 / size.y : 1;
     clone.scale.setScalar(scale);
-    clone.position.set(-center.x * scale, -box.min.y * scale, -center.z * scale);
+    // Center TV at bounding-box midpoint so rotating onto its side grounds cleanly on y=0
+    clone.position.set(-center.x * scale, -center.y * scale, -center.z * scale);
 
     const normSize = size.multiplyScalar(scale);
-    // CRT glass sits centered inside the +Z recessed bezel of Television_01
+    const restingY = normSize.x * 0.5 - 0.015;
+    // CRT glass sits centered inside the +Z recessed bezel relative to centered TV midpoint
     const screenPos: [number, number, number] = [
       -normSize.x * 0.115,
-      normSize.y * 0.545,
+      normSize.y * 0.045,
       normSize.z * 0.5 + 0.001,
     ];
     const screenSize: [number, number] = [normSize.x * 0.575, normSize.y * 0.63];
@@ -290,6 +300,7 @@ export function SceneLayers() {
       tvModel: clone,
       tvScreenPos: screenPos,
       tvScreenSize: screenSize,
+      tvRestingY: restingY,
       clonedTvMats: mats,
     };
   }, [rawTvScene]);
@@ -301,6 +312,7 @@ export function SceneLayers() {
         fragmentShader: CRT_FRAGMENT,
         uniforms: {
           uTime: { value: 0 },
+          uFlash: { value: 0.78 },
         },
         transparent: true,
         depthWrite: false,
@@ -504,7 +516,7 @@ export function SceneLayers() {
       subjectRef.current.rotation.y = Math.sin(t * 0.25) * 0.015 + tourWeight * 0.04;
     }
     if (rockerRef.current) {
-      rockerRef.current.rotation.x = Math.sin(t * 0.85) * 0.018;
+      rockerRef.current.rotation.x = Math.sin(t * 1.65) * 0.055;
     }
 
     // Wind-blown horizontal ash drift with gentle cursor repulsion
@@ -557,10 +569,17 @@ export function SceneLayers() {
     updateWindParticles(ashGeo, ashData, 4.6, 2.2, 0.14);
     updateWindParticles(fgAshGeo, fgAshData, 4.0, 2.9, 0.18);
 
-    // Animate CRT static shader + subtle analog CRT hum pulse (not harsh flashing)
+    // Irregular dying-CRT flashing signal (surges + eerie dropouts, not a robotic strobe)
     crtScreenMat.uniforms.uTime.value = t;
+    const baseWave = 0.78 + 0.22 * Math.sin(t * 7.3) * Math.sin(t * 2.9);
+    const surgeGate = Math.sin(t * 1.9 + Math.sin(t * 0.67) * 2.4);
+    const surge = surgeGate > 0.86 ? (surgeGate - 0.86) * 5.2 : 0;
+    const dropoutGate = Math.sin(t * 1.35 + Math.cos(t * 0.43) * 3.1);
+    const dropout = dropoutGate < -0.78 ? (dropoutGate + 0.78) * 3.4 : 0;
+    const crtSignal = Math.max(0.12, Math.min(1.55, baseWave + surge + dropout));
+    crtScreenMat.uniforms.uFlash.value = crtSignal;
     if (crtLightRef.current) {
-      crtLightRef.current.intensity = 2.5 + 0.25 * Math.sin(t * 6.3) * Math.cos(t * 2.7);
+      crtLightRef.current.intensity = 0.35 + crtSignal * 3.4;
     }
 
     // Update volumetric shader time (steady beam, zero flicker)
@@ -636,13 +655,13 @@ export function SceneLayers() {
         </mesh>
       </group>
 
-      {/* L02_SUBJECT: CC0 Rockingchair_01 + glowing Television_01 CRT on the floor */}
+      {/* L02_SUBJECT: Empty rocking chair + fallen flashing CRT TV in front of it */}
       <group ref={subjectRef} name="L02_SUBJECT" position={[0, 0, 0]}>
-        <group ref={rockerRef} position={[-0.28, 0, 0]} rotation={[0, 0.34, 0]}>
+        <group ref={rockerRef} position={[-0.18, 0, -0.15]} rotation={[0, 0.24, 0]}>
           <primitive object={rockerModel} />
         </group>
 
-        <group position={[0.54, 0, 0.24]} rotation={[0, -0.42, 0]}>
+        <group position={[0.36, tvRestingY, 1.02]} rotation={[0.06, -0.52, -Math.PI / 2 + 0.03]}>
           <primitive object={tvModel} />
           <mesh position={tvScreenPos} material={crtScreenMat}>
             <planeGeometry args={tvScreenSize} />
@@ -651,9 +670,9 @@ export function SceneLayers() {
             ref={crtLightRef}
             position={[tvScreenPos[0], tvScreenPos[1], tvScreenPos[2] + 0.18]}
             color="#7fb4c9"
-            intensity={2.6}
-            distance={2.9}
-            decay={2.0}
+            intensity={3.0}
+            distance={3.6}
+            decay={1.8}
           />
         </group>
       </group>

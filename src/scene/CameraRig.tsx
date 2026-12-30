@@ -55,8 +55,8 @@ function sampleCamera(
 
 export function CameraRig() {
   const { camera, size } = useThree();
-  const currentPos = useRef(new THREE.Vector3(0, 1.02, 4.4));
-  const currentLook = useRef(new THREE.Vector3(0, 0.85, -0.3));
+  const currentPos = useRef(new THREE.Vector3(0, 1.18, 5.85));
+  const currentLook = useRef(new THREE.Vector3(0, 0.68, 0.25));
 
   useFrame((state, rawDelta) => {
     const dt = Math.min(rawDelta, 0.05);
@@ -66,11 +66,11 @@ export function CameraRig() {
     const zPad = isPortrait ? 1.8 : 0;
 
     const keyframes: CameraKeyframe[] = [
-      { t: 0.0, pos: [0, 1.02, 4.4 + zPad], look: [0, 0.85, -0.3] },
+      { t: 0.0, pos: [0, 1.18, 5.85 + zPad], look: [0, 0.68, 0.25] },
       { t: 0.13, pos: [0.3, 1.35, 6.8 + zPad * 0.9], look: [0, 0.92, -0.6] },
-      // Chair & CRT sticky dwell plateau (0.21 - 0.32) — full rocker + TV base margin
-      { t: 0.21, pos: [isPortrait ? 0.95 : 1.25, 0.98, 5.15 + zPad * 0.45], look: [0.05, 0.58, 2.3] },
-      { t: 0.32, pos: [isPortrait ? 0.95 : 1.25, 0.98, 5.15 + zPad * 0.45], look: [0.05, 0.58, 2.3] },
+      // Chair & fallen CRT sticky dwell plateau (0.21 - 0.32)
+      { t: 0.21, pos: [isPortrait ? 1.05 : 1.38, 1.04, 5.55 + zPad * 0.45], look: [0.08, 0.52, 2.65] },
+      { t: 0.32, pos: [isPortrait ? 1.05 : 1.38, 1.04, 5.55 + zPad * 0.45], look: [0.08, 0.52, 2.65] },
       // Background sticky dwell plateau (0.41 - 0.51)
       { t: 0.41, pos: [isPortrait ? 1.3 : 2.0, 1.65, 1.6 + zPad * 0.5], look: [0, 1.55, -5.2] },
       { t: 0.51, pos: [isPortrait ? 1.3 : 2.0, 1.65, 1.6 + zPad * 0.5], look: [0, 1.55, -5.2] },
@@ -80,8 +80,8 @@ export function CameraRig() {
       // Particles sticky dwell plateau (0.78 - 0.86) — lit chair balanced left-third under wind stream
       { t: 0.78, pos: [isPortrait ? -0.65 : -1.05, 1.18, 4.75 + zPad * 0.45], look: [0.15, 0.95, 1.35] },
       { t: 0.86, pos: [isPortrait ? -0.65 : -1.05, 1.18, 4.75 + zPad * 0.45], look: [0.15, 0.95, 1.35] },
-      { t: 0.94, pos: [0, 1.02, 4.4 + zPad], look: [0, 0.85, -0.3] },
-      { t: 1.0, pos: [0, 1.02, 4.4 + zPad], look: [0, 0.85, -0.3] },
+      { t: 0.94, pos: [0, 1.18, 5.85 + zPad], look: [0, 0.68, 0.25] },
+      { t: 1.0, pos: [0, 1.18, 5.85 + zPad], look: [0, 0.68, 0.25] },
     ];
 
     sampleCamera(keyframes, p, TMP_POS, TMP_LOOK);
