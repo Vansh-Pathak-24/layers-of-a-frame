@@ -109,6 +109,31 @@ const VOLUMETRIC_FRAGMENT = /* glsl */ `
   }
 `;
 
+function createPassGateGeometry(width: number, height: number, bracketSize: number): THREE.BufferGeometry {
+  const hw = width * 0.5;
+  const hh = height * 0.5;
+  const b = bracketSize;
+  const verts: number[] = [
+    // Subtle full perimeter pass boundary
+    -hw, -hh, 0, hw, -hh, 0,
+    hw, -hh, 0, hw, hh, 0,
+    hw, hh, 0, -hw, hh, 0,
+    -hw, hh, 0, -hw, -hh, 0,
+    // Corner registration L-brackets (top-left, top-right, bottom-right, bottom-left)
+    -hw - 0.04, hh + 0.04, 0, -hw + b, hh + 0.04, 0,
+    -hw - 0.04, hh + 0.04, 0, -hw - 0.04, hh - b, 0,
+    hw + 0.04, hh + 0.04, 0, hw - b, hh + 0.04, 0,
+    hw + 0.04, hh + 0.04, 0, hw + 0.04, hh - b, 0,
+    hw + 0.04, -hh - 0.04, 0, hw - b, -hh - 0.04, 0,
+    hw + 0.04, -hh - 0.04, 0, hw + 0.04, -hh + b, 0,
+    -hw - 0.04, -hh - 0.04, 0, -hw + b, -hh - 0.04, 0,
+    -hw - 0.04, -hh - 0.04, 0, -hw - 0.04, -hh + b, 0,
+  ];
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
+  return geo;
+}
+
 function createAshParticles(
   count: number,
   spread: [number, number, number],
@@ -434,6 +459,28 @@ export function SceneLayers() {
     [ashMap]
   );
 
+  const gateGeoBg = useMemo(() => createPassGateGeometry(5.6, 2.34, 0.34), []);
+  const gateGeoSub = useMemo(() => createPassGateGeometry(3.4, 1.42, 0.24), []);
+  const gateGeoFx = useMemo(() => createPassGateGeometry(4.2, 1.76, 0.28), []);
+  const gateGeoLight = useMemo(() => createPassGateGeometry(3.8, 1.6, 0.26), []);
+
+  const gateMatBg = useMemo(
+    () => new THREE.LineBasicMaterial({ color: '#c8d6dc', transparent: true, opacity: 0, depthWrite: false }),
+    []
+  );
+  const gateMatSub = useMemo(
+    () => new THREE.LineBasicMaterial({ color: '#d8e6ec', transparent: true, opacity: 0, depthWrite: false }),
+    []
+  );
+  const gateMatFx = useMemo(
+    () => new THREE.LineBasicMaterial({ color: '#d2d8da', transparent: true, opacity: 0, depthWrite: false }),
+    []
+  );
+  const gateMatLight = useMemo(
+    () => new THREE.LineBasicMaterial({ color: '#e6eff2', transparent: true, opacity: 0, depthWrite: false }),
+    []
+  );
+
   useEffect(() => {
     return () => {
       bgWallMat.dispose();
@@ -445,6 +492,14 @@ export function SceneLayers() {
       ashMat.dispose();
       fgAshGeo.dispose();
       fgAshMat.dispose();
+      gateGeoBg.dispose();
+      gateGeoSub.dispose();
+      gateGeoFx.dispose();
+      gateGeoLight.dispose();
+      gateMatBg.dispose();
+      gateMatSub.dispose();
+      gateMatFx.dispose();
+      gateMatLight.dispose();
     };
   }, [
     bgWallMat,
@@ -456,6 +511,14 @@ export function SceneLayers() {
     ashMat,
     fgAshGeo,
     fgAshMat,
+    gateGeoBg,
+    gateGeoSub,
+    gateGeoFx,
+    gateGeoLight,
+    gateMatBg,
+    gateMatSub,
+    gateMatFx,
+    gateMatLight,
   ]);
 
   // Ref for layer lights to smoothly adjust during soloing / plate focus
@@ -498,10 +561,13 @@ export function SceneLayers() {
       sceneRef.layerZ[cfg.id] = grp.position.z;
     });
 
-    // Subtle idle life for the hero chair during tour
+    // Subtle idle life for the hero subject + Frame 0 eerie rocking motion
     const tourWeight = p > 0.1 && p < 0.9 ? 1 : 0;
     if (subjectRef.current) {
       subjectRef.current.rotation.y = Math.sin(t * 0.25) * 0.015 + tourWeight * 0.04;
+    }
+    if (rockerRef.current) {
+      rockerRef.current.rotation.x = Math.sin(t * 0.85) * 0.018;
     }
 
     // Wind-blown horizontal ash drift with gentle cursor repulsion
@@ -554,8 +620,11 @@ export function SceneLayers() {
     updateWindParticles(ashGeo, ashData, 4.6, 2.2, 0.14);
     updateWindParticles(fgAshGeo, fgAshData, 4.0, 2.9, 0.18);
 
-    // Animate CRT static shader
+    // Animate CRT static shader + subtle analog CRT hum pulse (not harsh flashing)
     crtScreenMat.uniforms.uTime.value = t;
+    if (crtLightRef.current) {
+      crtLightRef.current.intensity = 2.5 + 0.25 * Math.sin(t * 6.3) * Math.cos(t * 2.7);
+    }
 
     // Update volumetric shader time (steady beam, zero flicker)
     volumetricMat.uniforms.uTime.value = t;
@@ -579,6 +648,15 @@ export function SceneLayers() {
       (targetCoreVol - coreVolumetricMat.uniforms.uIntensity.value) * fadeSpeed;
     const targetFgAshOp = 0.34 + fxFocus * 0.34;
     fgAshMat.opacity += (targetFgAshOp - fgAshMat.opacity) * fadeSpeed;
+
+    // Mid-scroll 3D VFX pass-gate brackets (strictly invisible at 0% and 100%)
+    const gateEnv = smoothstep(0.11, 0.18, p) * (1 - smoothstep(0.86, 0.91, p));
+    const gateBase = 0.13;
+    const gateBoost = 0.23; // 0.13 + 0.23 = 0.36 on focused pass
+    gateMatBg.opacity = gateEnv * (gateBase + bgFocus * gateBoost);
+    gateMatSub.opacity = gateEnv * (gateBase + chairFocus * gateBoost);
+    gateMatLight.opacity = gateEnv * (gateBase + lightFocus * gateBoost);
+    gateMatFx.opacity = gateEnv * (gateBase + fxFocus * gateBoost);
 
     // Keep spotlight target locked directly onto the chair's live Z position
     spotTarget.position.z = sceneRef.layerZ[2];
@@ -628,6 +706,8 @@ export function SceneLayers() {
         <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 4.5]} receiveShadow material={floorMat}>
           <planeGeometry args={[28, 28]} />
         </mesh>
+        {/* Mid-scroll VFX pass-gate frame */}
+        <lineSegments position={[0, 1.45, -1.55]} geometry={gateGeoBg} material={gateMatBg} />
       </group>
 
       {/* L02_SUBJECT: CC0 Rockingchair_01 + glowing Television_01 CRT on the floor */}
@@ -650,11 +730,15 @@ export function SceneLayers() {
             decay={2.0}
           />
         </group>
+        {/* Mid-scroll VFX pass-gate frame */}
+        <lineSegments position={[0.05, 0.72, 0.12]} geometry={gateGeoSub} material={gateMatSub} />
       </group>
 
       {/* L03_FX: Wind-blown fallout ash shifted closer toward camera */}
       <group ref={fxRef} name="L03_FX" position={[0, 0, 0.8]}>
         <points geometry={ashGeo} material={ashMat} />
+        {/* Mid-scroll VFX pass-gate frame */}
+        <lineSegments position={[0, 1.15, 0.0]} geometry={gateGeoFx} material={gateMatFx} />
       </group>
 
       {/* L04_LIGHT: Overhead key spotlight, rim light, and volumetric haze cone */}
@@ -695,6 +779,8 @@ export function SceneLayers() {
         <mesh position={[0.06, 1.95, 0.18]} material={coreVolumetricMat}>
           <cylinderGeometry args={[0.16, 1.35, 5.2, 24, 1, true]} />
         </mesh>
+        {/* Mid-scroll VFX pass-gate frame */}
+        <lineSegments position={[0.06, 1.38, 0.18]} geometry={gateGeoLight} material={gateMatLight} />
       </group>
 
       {/* L05_FG: Large near-camera out-of-focus wind-blown ash */}

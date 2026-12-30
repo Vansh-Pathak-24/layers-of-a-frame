@@ -58,8 +58,9 @@ export function CameraRig() {
   const currentPos = useRef(new THREE.Vector3(0, 1.02, 4.4));
   const currentLook = useRef(new THREE.Vector3(0, 0.85, -0.3));
 
-  useFrame((_, rawDelta) => {
+  useFrame((state, rawDelta) => {
     const dt = Math.min(rawDelta, 0.05);
+    const t = state.clock.elapsedTime;
     const p = sceneRef.smoothProgress;
     const isPortrait = size.width / Math.max(size.height, 1) < 0.85;
     const zPad = isPortrait ? 1.8 : 0;
@@ -73,9 +74,9 @@ export function CameraRig() {
       // Background sticky dwell plateau (0.41 - 0.51)
       { t: 0.41, pos: [isPortrait ? 1.3 : 2.0, 1.65, 1.6 + zPad * 0.5], look: [0, 1.55, -5.2] },
       { t: 0.51, pos: [isPortrait ? 1.3 : 2.0, 1.65, 1.6 + zPad * 0.5], look: [0, 1.55, -5.2] },
-      // Lighting sticky dwell plateau (0.60 - 0.70) — chair centered-lower inside the beam
-      { t: 0.6, pos: [isPortrait ? 0.45 : 0.7, 1.55, 5.15 + zPad * 0.45], look: [0, 1.35, 1.15] },
-      { t: 0.7, pos: [isPortrait ? 0.45 : 0.7, 1.55, 5.15 + zPad * 0.45], look: [0, 1.35, 1.15] },
+      // Lighting sticky dwell plateau (0.60 - 0.70) — chair & CRT framed cleanly with zero rocker crop
+      { t: 0.6, pos: [isPortrait ? 0.45 : 0.7, 1.48, 5.55 + zPad * 0.45], look: [0.05, 1.15, 1.15] },
+      { t: 0.7, pos: [isPortrait ? 0.45 : 0.7, 1.48, 5.55 + zPad * 0.45], look: [0.05, 1.15, 1.15] },
       // Particles sticky dwell plateau (0.78 - 0.86) — lit chair balanced left-third under wind stream
       { t: 0.78, pos: [isPortrait ? -0.65 : -1.05, 1.18, 4.75 + zPad * 0.45], look: [0.15, 0.95, 1.35] },
       { t: 0.86, pos: [isPortrait ? -0.65 : -1.05, 1.18, 4.75 + zPad * 0.45], look: [0.15, 0.95, 1.35] },
@@ -84,6 +85,11 @@ export function CameraRig() {
     ];
 
     sampleCamera(keyframes, p, TMP_POS, TMP_LOOK);
+
+    // Subtle handheld 35mm breathing drift so Frame 0 feels alive immediately
+    TMP_POS.x += Math.sin(t * 0.55) * 0.045;
+    TMP_POS.y += Math.cos(t * 0.42) * 0.028;
+    TMP_POS.z += Math.sin(t * 0.35) * 0.05;
 
     // Subtle pointer parallax strongest at start & locked end
     const parallaxWeight = p < 0.12 || p > 0.93 ? 1 : 0.4;

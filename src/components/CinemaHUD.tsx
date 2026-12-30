@@ -15,34 +15,34 @@ interface StageCardInfo {
 
 const STAGE_CARDS: Partial<Record<StageIndex, StageCardInfo>> = {
   1: {
-    title: 'Vintage Chair',
-    hook: 'Empty, still, waiting for a frame.',
+    title: 'Rocking Chair & CRT',
+    hook: 'Stillness humming on an empty channel.',
     description:
-      'Focal geometry isolated in Z-space — sculpted by overhead key light and crisp diagonal shadows.',
+      'Hero subject pass isolated in Z-space — weathered wood rockers catching cold phosphor screen spill.',
     align: 'left',
     desktopPos: 'sm:left-[7vw] sm:top-[46vh] sm:bottom-auto sm:right-auto',
   },
   2: {
-    title: 'Brick Wall',
-    hook: 'Texture holds the silence.',
+    title: 'Cracked Slab & Masonry',
+    hook: 'Every fracture anchors the room.',
     description:
-      'Real PBR masonry and cracked concrete pushed deep behind the subject to catch raking light.',
+      'Background plate pushed deep in Z-space — damp brick relief and damaged concrete floor.',
     align: 'left',
     desktopPos: 'sm:left-[8vw] sm:top-[28vh] sm:bottom-auto sm:right-auto',
   },
   3: {
-    title: 'Key Spotlight',
-    hook: 'One beam defines the entire room.',
+    title: 'Volumetric Key Shaft',
+    hook: 'One overhead beam carves the dark.',
     description:
-      'Shadow-casting key light tracking the chair, wrapped in a dual-layer GLSL volumetric haze shaft.',
+      'Shadow-casting key pass and dual-layer GLSL haze cone tracking the subject.',
     align: 'right',
     desktopPos: 'sm:right-[8vw] sm:top-[28vh] sm:bottom-auto sm:left-auto',
   },
   4: {
-    title: 'Wind Particles',
-    hook: 'Air you can almost feel pass.',
+    title: 'Wind Fallout Pass',
+    hook: 'Dead air drifting across the lens.',
     description:
-      'Multi-depth fallout ash carried across the beam, parting gently around cursor movement.',
+      'Multi-depth ash particulates carried across the beam and parting around your cursor.',
     align: 'right',
     desktopPos: 'sm:right-[8vw] sm:top-[44vh] sm:bottom-auto sm:left-auto',
   },

@@ -112,7 +112,7 @@ const LAYER_KEYFRAMES: Record<LayerId, Array<[number, number]>> = {
     [0.95, 0.0],
     [1.0, 0.0],
   ],
-  // L02_SUBJECT: Vintage chair (stays aligned under spotlight during stages 3 & 4)
+  // L02_SUBJECT: Rocking chair & CRT TV
   2: [
     [0.0, 0.0],
     [0.13, 0.7],
@@ -120,8 +120,8 @@ const LAYER_KEYFRAMES: Record<LayerId, Array<[number, number]>> = {
     [0.32, 2.4],
     [0.41, 0.6],
     [0.51, 0.6],
-    [0.6, 1.1],
-    [0.7, 1.1],
+    [0.6, 0.85],
+    [0.7, 0.85],
     [0.78, 0.9],
     [0.86, 0.9],
     [0.95, 0.0],
@@ -138,7 +138,7 @@ const LAYER_KEYFRAMES: Record<LayerId, Array<[number, number]>> = {
     [0.95, 0.0],
     [1.0, 0.0],
   ],
-  // L04_LIGHT: Overhead spotlight & volumetric shaft (tracks chair closely)
+  // L04_LIGHT: Overhead spotlight & volumetric shaft (separates visibly in stage 3)
   4: [
     [0.0, 0.0],
     [0.13, 0.4],
@@ -146,8 +146,8 @@ const LAYER_KEYFRAMES: Record<LayerId, Array<[number, number]>> = {
     [0.32, 1.8],
     [0.41, 0.4],
     [0.51, 0.4],
-    [0.6, 1.2],
-    [0.7, 1.2],
+    [0.6, 1.55],
+    [0.7, 1.55],
     [0.78, 1.0],
     [0.86, 1.0],
     [0.95, 0.0],
