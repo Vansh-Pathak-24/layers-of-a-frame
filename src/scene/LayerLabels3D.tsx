@@ -76,7 +76,6 @@ function TrackedLabel({
     <group ref={groupRef} position={[anchor[0], anchor[1], sceneRef.layerZ[layerId]]}>
       <Html
         center
-        distanceFactor={9}
         style={{
           opacity: dimmed ? opacity * 0.35 : opacity,
           transition: 'opacity 180ms ease',
@@ -86,10 +85,10 @@ function TrackedLabel({
         <button
           type="button"
           onClick={() => setSoloLayer(layerId)}
-          className={`group flex items-center gap-2 whitespace-nowrap border px-2.5 py-1 text-left font-mono text-[10px] tracking-[0.14em] backdrop-blur-sm transition-colors cursor-pointer ${
+          className={`group flex items-center gap-1.5 whitespace-nowrap border px-2 py-1 text-left font-mono text-[9px] tracking-[0.12em] backdrop-blur-sm transition-colors cursor-pointer sm:gap-2 sm:px-2.5 sm:text-[10px] sm:tracking-[0.14em] ${
             isActive
               ? 'border-white bg-white text-black'
-              : 'border-white/30 bg-black/75 text-white hover:border-white hover:bg-black/95'
+              : 'border-white/35 bg-black/80 text-white hover:border-white hover:bg-black/95'
           }`}
         >
           <span
@@ -99,7 +98,7 @@ function TrackedLabel({
           />
           <span className="font-medium">{code}</span>
           <span className={isActive ? 'text-black/65' : 'text-white/55'}>{label}</span>
-          <span className={`hidden sm:inline ${isActive ? 'text-black/50' : 'text-white/35'}`}>
+          <span className={`hidden md:inline ${isActive ? 'text-black/50' : 'text-white/35'}`}>
             [{blendMode}]
           </span>
         </button>

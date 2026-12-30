@@ -26,7 +26,7 @@ export const LAYERS: LayerConfig[] = [
     blendMode: 'NORMAL',
     zSpread: -3.2,
     mass: 0.055,
-    labelAnchor: [-2.15, 2.05, 0],
+    labelAnchor: [-1.4, 1.95, 0],
   },
   {
     id: 2,
@@ -37,7 +37,7 @@ export const LAYERS: LayerConfig[] = [
     blendMode: 'OVER',
     zSpread: -0.9,
     mass: 0.08,
-    labelAnchor: [1.35, 1.32, 0],
+    labelAnchor: [1.1, 1.28, 0],
   },
   {
     id: 3,
@@ -48,7 +48,7 @@ export const LAYERS: LayerConfig[] = [
     blendMode: 'SCREEN',
     zSpread: 0.8,
     mass: 0.1,
-    labelAnchor: [-1.85, 1.18, 0],
+    labelAnchor: [-1.15, 1.08, 0],
   },
   {
     id: 4,
@@ -59,7 +59,7 @@ export const LAYERS: LayerConfig[] = [
     blendMode: 'ADD',
     zSpread: 2.1,
     mass: 0.115,
-    labelAnchor: [1.45, 2.28, 0],
+    labelAnchor: [0.95, 2.15, 0],
   },
   {
     id: 5,
@@ -70,7 +70,7 @@ export const LAYERS: LayerConfig[] = [
     blendMode: 'MULTIPLY',
     zSpread: 3.6,
     mass: 0.14,
-    labelAnchor: [-1.95, 0.55, 0],
+    labelAnchor: [-0.8, 0.55, 0],
   },
 ];
 

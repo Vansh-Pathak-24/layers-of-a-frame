@@ -33,7 +33,7 @@ export function createProceduralTextures(): ProceduralTextureSet {
   const mCtx = bumpCanvas.getContext('2d')!;
 
   // Mortar base
-  bCtx.fillStyle = '#0f0f10';
+  bCtx.fillStyle = '#1b1b1d';
   bCtx.fillRect(0, 0, size, size);
   mCtx.fillStyle = '#181818';
   mCtx.fillRect(0, 0, size, size);
@@ -54,16 +54,16 @@ export function createProceduralTextures(): ProceduralTextureSet {
       const w = colW - mortar + (n - 0.5) * 2;
       const h = rowH - mortar;
 
-      // Dark stone-charcoal palette with subtle warm/cool variation
-      const base = Math.round(28 + n * 24);
-      const warm = Math.round((n2 - 0.5) * 6);
-      bCtx.fillStyle = `rgb(${base + warm}, ${base + Math.round(warm * 0.4)}, ${base - Math.round(warm * 0.3)})`;
+      // Weathered stone-charcoal palette with visible brick contrast under raking spotlight
+      const base = Math.round(52 + n * 38);
+      const warm = Math.round((n2 - 0.5) * 8);
+      bCtx.fillStyle = `rgb(${base + warm}, ${base + Math.round(warm * 0.45)}, ${base - Math.round(warm * 0.35)})`;
       bCtx.fillRect(x, y, w, h);
 
       // Subtle bevel/shadow line inside each block
-      bCtx.fillStyle = `rgba(255, 255, 255, ${(0.03 + n * 0.04).toFixed(3)})`;
+      bCtx.fillStyle = `rgba(255, 255, 255, ${(0.06 + n * 0.06).toFixed(3)})`;
       bCtx.fillRect(x, y, w, 2);
-      bCtx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+      bCtx.fillStyle = 'rgba(0, 0, 0, 0.42)';
       bCtx.fillRect(x, y + h - 3, w, 3);
 
       // Fine mineral pitting

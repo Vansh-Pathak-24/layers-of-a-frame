@@ -163,9 +163,9 @@ export function SceneLayers({ soloLayer }: SceneLayersProps) {
   const fgMat = useMemo(
     () =>
       new THREE.MeshStandardMaterial({
-        color: '#060607',
-        roughness: 0.95,
-        metalness: 0.02,
+        color: '#141518',
+        roughness: 0.88,
+        metalness: 0.08,
         transparent: true,
         opacity: 1,
       }),
@@ -367,10 +367,11 @@ export function SceneLayers({ soloLayer }: SceneLayersProps) {
   return (
     <group name="LOAF_ROOT">
       {/* Subtle ambient lift so shadowed stone & chair remain readable on pure black */}
-      <ambientLight intensity={0.14} color="#c5ccd6" />
+      <ambientLight intensity={0.28} color="#cfd6e0" />
 
       {/* L01_BG: Weathered brick & stone backdrop wall + concrete floor */}
       <group ref={bgRef} name="L01_BG">
+        <pointLight position={[0, 2.2, -0.35]} intensity={4.8} distance={8} decay={1.6} color="#dcd8cf" />
         <mesh position={[0, 2.35, -1.65]} receiveShadow material={bgWallMat}>
           <planeGeometry args={[12.5, 6.4]} />
         </mesh>
@@ -497,11 +498,20 @@ export function SceneLayers({ soloLayer }: SceneLayersProps) {
       {/* L05_FG: Foreground dark cinema matte pillars + large near bokeh ash */}
       <group ref={fgRef} name="L05_FG">
         {/* Left & right silhouetted architectural framing edges */}
-        <mesh position={[-3.15, 1.8, 1.5]} material={fgMat}>
+        <mesh position={[-3.05, 1.8, 1.5]} material={fgMat}>
           <boxGeometry args={[1.3, 6.2, 0.35]} />
         </mesh>
-        <mesh position={[3.25, 1.8, 1.5]} material={fgMat}>
+        <mesh position={[3.15, 1.8, 1.5]} material={fgMat}>
           <boxGeometry args={[1.4, 6.2, 0.35]} />
+        </mesh>
+        {/* Subtle hairline edge catchlights so the foreground plane reads cleanly during Z-split */}
+        <mesh position={[-2.39, 1.8, 1.5]}>
+          <planeGeometry args={[0.025, 6.0]} />
+          <meshBasicMaterial color="#ffffff" transparent opacity={0.18} />
+        </mesh>
+        <mesh position={[2.44, 1.8, 1.5]}>
+          <planeGeometry args={[0.025, 6.0]} />
+          <meshBasicMaterial color="#ffffff" transparent opacity={0.18} />
         </mesh>
         {/* Large out-of-focus foreground ash specks */}
         <points geometry={fgAshGeo} material={fgAshMat} />

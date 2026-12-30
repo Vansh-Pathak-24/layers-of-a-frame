@@ -150,7 +150,7 @@ export function CinemaHUD({ activeAct, soloLayer, activePanel, hudProgress }: Ci
 
       {/* Scroll cue (Act 1) */}
       <div
-        className="pointer-events-none fixed inset-x-0 bottom-[11vh] flex flex-col items-center gap-2 transition-opacity"
+        className="pointer-events-none fixed inset-x-0 bottom-32 flex flex-col items-center gap-2 transition-opacity sm:bottom-24"
         style={{ opacity: activePanel === 'none' ? heroOpacity : 0 }}
       >
         <span className="font-mono text-[9px] tracking-[0.3em] text-white/50">SCROLL TO SPLIT</span>
