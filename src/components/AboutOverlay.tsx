@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { createPortal } from 'react-dom';
 
 interface AboutOverlayProps {
   open: boolean;
@@ -17,12 +18,12 @@ export function AboutOverlay({ open, onClose }: AboutOverlayProps) {
 
   if (!open) return null;
 
-  return (
+  return createPortal(
     <div
       role="dialog"
       aria-modal="true"
       aria-label="About Layers of a Frame"
-      className="fixed inset-0 z-40 overflow-y-auto bg-[#040506]/96 text-[#eceae2]"
+      className="pointer-events-auto fixed inset-0 z-50 overflow-y-auto bg-[#040506]/96 text-[#eceae2]"
     >
       <div className="mx-auto flex min-h-[100dvh] max-w-3xl flex-col justify-between px-6 py-7 sm:px-10 sm:py-10">
         {/* Top bar */}
@@ -99,6 +100,7 @@ export function AboutOverlay({ open, onClose }: AboutOverlayProps) {
           </div>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

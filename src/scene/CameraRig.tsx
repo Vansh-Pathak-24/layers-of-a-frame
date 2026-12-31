@@ -67,18 +67,18 @@ export function CameraRig() {
       { t: 0.0, pos: [0, 1.22, 6.1 + zPad], look: [0.08, 0.65, 0.25], fov: 36 },
       // Dash-in swoop past fallen TV as title flies through viewer
       { t: 0.11, pos: [0.58, 0.88, 4.95 + zPad * 0.7], look: [0.05, 0.58, 1.15], fov: 43 },
-      // Stage 1: Rocking Chair & fallen CRT dwell plateau
+      // Stage 1: Rocking Chair & fallen CRT dwell plateau (full margin for both props)
       {
         t: 0.21,
-        pos: [isPortrait ? 0.95 : 1.28, 0.96, 5.25 + zPad * 0.45],
-        look: [0.12, 0.52, 2.55],
-        fov: 39,
+        pos: [isPortrait ? 1.15 : 1.55, 1.18, 6.25 + zPad * 0.5],
+        look: [0.16, 0.36, 2.75],
+        fov: 40,
       },
       {
         t: 0.32,
-        pos: [isPortrait ? 0.95 : 1.28, 0.96, 5.25 + zPad * 0.45],
-        look: [0.12, 0.52, 2.55],
-        fov: 39,
+        pos: [isPortrait ? 1.15 : 1.55, 1.18, 6.25 + zPad * 0.5],
+        look: [0.16, 0.36, 2.75],
+        fov: 40,
       },
       // Stage 2: Cracked Slab & masonry dwell plateau
       {
