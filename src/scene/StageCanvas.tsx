@@ -10,7 +10,7 @@ export const StageCanvas = memo(function StageCanvas() {
       <Canvas
         shadows
         dpr={[1, 1.25]}
-        camera={{ fov: 36, near: 0.1, far: 45, position: [0, 1.18, 5.85] }}
+        camera={{ fov: 36, near: 0.1, far: 45, position: [0, 1.22, 6.1] }}
         gl={{
           antialias: true,
           powerPreference: 'high-performance',

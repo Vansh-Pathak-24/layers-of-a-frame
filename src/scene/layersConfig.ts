@@ -112,12 +112,12 @@ const LAYER_KEYFRAMES: Record<LayerId, Array<[number, number]>> = {
     [0.95, 0.0],
     [1.0, 0.0],
   ],
-  // L02_SUBJECT: Rocking chair & CRT TV
+  // L02_SUBJECT: Rocking chair & fallen CRT TV (surges forward as camera dashes in)
   2: [
     [0.0, 0.0],
-    [0.13, 0.7],
-    [0.21, 2.4],
-    [0.32, 2.4],
+    [0.11, 0.85],
+    [0.21, 2.2],
+    [0.32, 2.2],
     [0.41, 0.6],
     [0.51, 0.6],
     [0.6, 0.85],

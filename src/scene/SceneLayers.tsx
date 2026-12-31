@@ -664,13 +664,13 @@ export function SceneLayers() {
         </mesh>
       </group>
 
-      {/* L02_SUBJECT: Empty rocking chair + fallen flashing CRT TV in front of it */}
+      {/* L02_SUBJECT: Empty rocking chair + fallen flashing CRT TV farther forward */}
       <group ref={subjectRef} name="L02_SUBJECT" position={[0, 0, 0]}>
-        <group ref={rockerRef} position={[-0.18, 0, -0.15]} rotation={[0, 0.48, 0]}>
+        <group ref={rockerRef} position={[-0.45, 0, -0.45]} rotation={[0, 0.44, 0]}>
           <primitive object={rockerModel} />
         </group>
 
-        <group position={[0.36, tvRestingY, 1.02]} rotation={[0.06, -0.52, -Math.PI / 2 + 0.03]}>
+        <group position={[0.78, tvRestingY, 1.48]} rotation={[0.06, -0.64, -Math.PI / 2 + 0.03]}>
           <primitive object={tvModel} />
           <mesh position={tvScreenPos} material={crtScreenMat}>
             <planeGeometry args={[tvScreenSize[0], tvScreenSize[1], 10, 10]} />
@@ -680,7 +680,7 @@ export function SceneLayers() {
             position={[tvScreenPos[0], tvScreenPos[1], tvScreenPos[2] + 0.18]}
             color="#7fb4c9"
             intensity={3.0}
-            distance={3.6}
+            distance={4.2}
             decay={1.8}
           />
         </group>

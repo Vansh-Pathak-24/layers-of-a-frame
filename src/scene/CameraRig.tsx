@@ -11,24 +11,19 @@ interface CameraKeyframe {
   t: number;
   pos: [number, number, number];
   look: [number, number, number];
+  fov: number;
 }
 
 /**
- * Keyframed camera tour matching the sequential layer choreography:
- *   0.00       : Locked front-on frame
- *   0.14       : Wide camera pull-back as title zooms through the viewer
- *   0.26       : Chair close-up (background pushed far back)
- *   0.45       : Background brick/stone plate
- *   0.64       : Lighting / volumetric spotlight cone
- *   0.80       : Wind-blown fallout particles
- *   0.93-1.00  : Return front-on & slam recoil shake
+ * Eerie dash-in scroll choreography with dynamic FOV so scrolling feels like
+ * rushing physically inside the post-incident room rather than sliding on rails.
  */
 function sampleCamera(
   keys: CameraKeyframe[],
   p: number,
   outPos: THREE.Vector3,
   outLook: THREE.Vector3
-) {
+): number {
   const x = clamp01(p);
   for (let i = 0; i < keys.length - 1; i++) {
     const k0 = keys[i];
@@ -45,18 +40,20 @@ function sampleCamera(
         THREE.MathUtils.lerp(k0.look[1], k1.look[1], local),
         THREE.MathUtils.lerp(k0.look[2], k1.look[2], local)
       );
-      return;
+      return THREE.MathUtils.lerp(k0.fov, k1.fov, local);
     }
   }
   const last = keys[keys.length - 1];
   outPos.set(...last.pos);
   outLook.set(...last.look);
+  return last.fov;
 }
 
 export function CameraRig() {
   const { camera, size } = useThree();
-  const currentPos = useRef(new THREE.Vector3(0, 1.18, 5.85));
-  const currentLook = useRef(new THREE.Vector3(0, 0.68, 0.25));
+  const currentPos = useRef(new THREE.Vector3(0, 1.22, 6.1));
+  const currentLook = useRef(new THREE.Vector3(0.08, 0.65, 0.25));
+  const currentFov = useRef(36);
 
   useFrame((state, rawDelta) => {
     const dt = Math.min(rawDelta, 0.05);
@@ -66,25 +63,68 @@ export function CameraRig() {
     const zPad = isPortrait ? 1.8 : 0;
 
     const keyframes: CameraKeyframe[] = [
-      { t: 0.0, pos: [0, 1.18, 5.85 + zPad], look: [0, 0.68, 0.25] },
-      { t: 0.13, pos: [0.3, 1.35, 6.8 + zPad * 0.9], look: [0, 0.92, -0.6] },
-      // Chair & fallen CRT sticky dwell plateau (0.21 - 0.32)
-      { t: 0.21, pos: [isPortrait ? 1.05 : 1.38, 1.04, 5.55 + zPad * 0.45], look: [0.08, 0.52, 2.65] },
-      { t: 0.32, pos: [isPortrait ? 1.05 : 1.38, 1.04, 5.55 + zPad * 0.45], look: [0.08, 0.52, 2.65] },
-      // Background sticky dwell plateau (0.41 - 0.51)
-      { t: 0.41, pos: [isPortrait ? 1.3 : 2.0, 1.65, 1.6 + zPad * 0.5], look: [0, 1.55, -5.2] },
-      { t: 0.51, pos: [isPortrait ? 1.3 : 2.0, 1.65, 1.6 + zPad * 0.5], look: [0, 1.55, -5.2] },
-      // Lighting sticky dwell plateau (0.60 - 0.70) — chair & CRT framed cleanly with zero rocker crop
-      { t: 0.6, pos: [isPortrait ? 0.45 : 0.7, 1.48, 5.55 + zPad * 0.45], look: [0.05, 1.15, 1.15] },
-      { t: 0.7, pos: [isPortrait ? 0.45 : 0.7, 1.48, 5.55 + zPad * 0.45], look: [0.05, 1.15, 1.15] },
-      // Particles sticky dwell plateau (0.78 - 0.86) — lit chair balanced left-third under wind stream
-      { t: 0.78, pos: [isPortrait ? -0.65 : -1.05, 1.18, 4.75 + zPad * 0.45], look: [0.15, 0.95, 1.35] },
-      { t: 0.86, pos: [isPortrait ? -0.65 : -1.05, 1.18, 4.75 + zPad * 0.45], look: [0.15, 0.95, 1.35] },
-      { t: 0.94, pos: [0, 1.18, 5.85 + zPad], look: [0, 0.68, 0.25] },
-      { t: 1.0, pos: [0, 1.18, 5.85 + zPad], look: [0, 0.68, 0.25] },
+      // Wide lonely doorway
+      { t: 0.0, pos: [0, 1.22, 6.1 + zPad], look: [0.08, 0.65, 0.25], fov: 36 },
+      // Dash-in swoop past fallen TV as title flies through viewer
+      { t: 0.11, pos: [0.58, 0.88, 4.95 + zPad * 0.7], look: [0.05, 0.58, 1.15], fov: 43 },
+      // Stage 1: Rocking Chair & fallen CRT dwell plateau
+      {
+        t: 0.21,
+        pos: [isPortrait ? 0.95 : 1.28, 0.96, 5.25 + zPad * 0.45],
+        look: [0.12, 0.52, 2.55],
+        fov: 39,
+      },
+      {
+        t: 0.32,
+        pos: [isPortrait ? 0.95 : 1.28, 0.96, 5.25 + zPad * 0.45],
+        look: [0.12, 0.52, 2.55],
+        fov: 39,
+      },
+      // Stage 2: Cracked Slab & masonry dwell plateau
+      {
+        t: 0.41,
+        pos: [isPortrait ? 1.25 : 1.85, 1.48, 1.55 + zPad * 0.5],
+        look: [-0.1, 1.45, -5.2],
+        fov: 37,
+      },
+      {
+        t: 0.51,
+        pos: [isPortrait ? 1.25 : 1.85, 1.48, 1.55 + zPad * 0.5],
+        look: [-0.1, 1.45, -5.2],
+        fov: 37,
+      },
+      // Stage 3: Volumetric key shaft dwell plateau
+      {
+        t: 0.6,
+        pos: [isPortrait ? 0.45 : 0.65, 1.42, 5.75 + zPad * 0.45],
+        look: [0.08, 1.08, 1.15],
+        fov: 36,
+      },
+      {
+        t: 0.7,
+        pos: [isPortrait ? 0.45 : 0.65, 1.42, 5.75 + zPad * 0.45],
+        look: [0.08, 1.08, 1.15],
+        fov: 36,
+      },
+      // Stage 4: Wind fallout dwell plateau
+      {
+        t: 0.78,
+        pos: [isPortrait ? -0.75 : -1.15, 1.04, 4.85 + zPad * 0.45],
+        look: [0.15, 0.84, 1.25],
+        fov: 39,
+      },
+      {
+        t: 0.86,
+        pos: [isPortrait ? -0.75 : -1.15, 1.04, 4.85 + zPad * 0.45],
+        look: [0.15, 0.84, 1.25],
+        fov: 39,
+      },
+      // Return to wide lonely doorway
+      { t: 0.94, pos: [0, 1.22, 6.1 + zPad], look: [0.08, 0.65, 0.25], fov: 36 },
+      { t: 1.0, pos: [0, 1.22, 6.1 + zPad], look: [0.08, 0.65, 0.25], fov: 36 },
     ];
 
-    sampleCamera(keyframes, p, TMP_POS, TMP_LOOK);
+    const targetFov = sampleCamera(keyframes, p, TMP_POS, TMP_LOOK);
 
     // Subtle handheld 35mm breathing drift so Frame 0 feels alive immediately
     TMP_POS.x += Math.sin(t * 0.55) * 0.045;
@@ -106,9 +146,15 @@ export function CameraRig() {
     const alpha = 1 - Math.exp(-6.5 * dt);
     currentPos.current.lerp(TMP_POS, alpha);
     currentLook.current.lerp(TMP_LOOK, alpha);
+    currentFov.current += (targetFov - currentFov.current) * alpha;
 
     camera.position.copy(currentPos.current);
     camera.lookAt(currentLook.current);
+
+    if (camera instanceof THREE.PerspectiveCamera && Math.abs(camera.fov - currentFov.current) > 0.02) {
+      camera.fov = currentFov.current;
+      camera.updateProjectionMatrix();
+    }
   });
 
   return null;
