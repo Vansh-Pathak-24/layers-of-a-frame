@@ -9,6 +9,7 @@ export interface SceneLiveRef {
   wasBelowSlam: boolean;
   layerZ: Record<LayerId, number>;
   shake: number;
+  isModalOpen: boolean;
 }
 
 /**
@@ -23,6 +24,7 @@ export const sceneRef: SceneLiveRef = {
   wasBelowSlam: true,
   layerZ: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 },
   shake: 0,
+  isModalOpen: false,
 };
 
 export function computeStage(progress: number): StageIndex {

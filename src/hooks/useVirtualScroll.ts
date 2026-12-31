@@ -35,6 +35,7 @@ export function useVirtualScroll() {
     };
 
     const onWheel = (e: WheelEvent) => {
+      if (sceneRef.isModalOpen) return;
       e.preventDefault();
       const delta = e.deltaMode === 1 ? e.deltaY * 32 : e.deltaY;
       setTargetProgress(sceneRef.targetProgress + delta * WHEEL_SENSITIVITY);
@@ -42,12 +43,14 @@ export function useVirtualScroll() {
     };
 
     const onTouchStart = (e: TouchEvent) => {
+      if (sceneRef.isModalOpen) return;
       if (e.touches.length === 1) {
         lastTouchY = e.touches[0].clientY;
       }
     };
 
     const onTouchMove = (e: TouchEvent) => {
+      if (sceneRef.isModalOpen) return;
       if (e.touches.length !== 1 || lastTouchY === null) return;
       e.preventDefault();
       const currentY = e.touches[0].clientY;
@@ -58,6 +61,7 @@ export function useVirtualScroll() {
     };
 
     const onTouchEnd = () => {
+      if (sceneRef.isModalOpen) return;
       lastTouchY = null;
       scheduleDetentSnap();
     };
@@ -68,6 +72,7 @@ export function useVirtualScroll() {
     };
 
     const onKeyDown = (e: KeyboardEvent) => {
+      if (sceneRef.isModalOpen) return;
       if (e.key === 'ArrowDown' || e.key === 'ArrowRight' || e.key === ' ') {
         e.preventDefault();
         setTargetProgress(sceneRef.targetProgress + KEY_STEP);

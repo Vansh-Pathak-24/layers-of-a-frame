@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { AboutOverlay } from './AboutOverlay';
 import { sceneRef, setTargetProgress, type StageIndex } from '../state/sceneStore';
 
 interface CinemaHUDProps {
@@ -63,6 +64,15 @@ export function CinemaHUD({ activeStage }: CinemaHUDProps) {
   const progressNumRef = useRef<HTMLSpanElement>(null);
 
   const [expanded, setExpanded] = useState(false);
+  const [aboutOpen, setAboutOpen] = useState(false);
+
+  // Sync modal state to mutable sceneRef so wheel/touch scroll pauses inside About
+  useEffect(() => {
+    sceneRef.isModalOpen = aboutOpen;
+    return () => {
+      sceneRef.isModalOpen = false;
+    };
+  }, [aboutOpen]);
 
   // Auto-collapse annotation when navigating between stages
   useEffect(() => {
@@ -144,6 +154,26 @@ export function CinemaHUD({ activeStage }: CinemaHUDProps) {
         style={{ height: 'clamp(28px, 5.2vh, 54px)' }}
       />
 
+      {/* Top-left ha1kan signature & top-right about trigger (unified eerie Instrument Serif) */}
+      <button
+        type="button"
+        onClick={() => {
+          setAboutOpen(false);
+          setTargetProgress(0);
+        }}
+        className="pointer-events-auto fixed left-5 top-5 z-30 cursor-pointer font-display text-[21px] italic tracking-[0.06em] text-[#eceae2]/85 transition-colors hover:text-white [text-shadow:0_0_24px_rgba(204,232,242,0.16),0_2px_14px_rgba(0,0,0,0.95)] sm:left-8 sm:top-7 sm:text-[24px]"
+      >
+        ha1kan
+      </button>
+
+      <button
+        type="button"
+        onClick={() => setAboutOpen(true)}
+        className="pointer-events-auto fixed right-5 top-5 z-30 cursor-pointer font-display text-[19px] italic tracking-[0.06em] text-[#eceae2]/75 transition-colors hover:text-white [text-shadow:0_0_24px_rgba(204,232,242,0.16),0_2px_14px_rgba(0,0,0,0.95)] sm:right-8 sm:top-7 sm:text-[21px]"
+      >
+        about
+      </button>
+
       {/* Minimal Designer Left-Edge Vernier Progress Rail */}
       <nav
         aria-label="Scroll progress"
@@ -194,12 +224,12 @@ export function CinemaHUD({ activeStage }: CinemaHUDProps) {
       >
         <h1
           ref={openTitleRef}
-          className="font-display text-[clamp(3.2rem,10.5vw,8.6rem)] font-normal uppercase leading-[0.86] tracking-[-0.02em] text-white will-change-transform"
+          className="font-display text-[clamp(3.2rem,10.5vw,8.6rem)] font-normal uppercase leading-[0.86] tracking-[-0.02em] text-[#eceae2] [text-shadow:0_0_28px_rgba(204,232,242,0.15),0_2px_20px_rgba(0,0,0,0.95)] will-change-transform"
           style={{ transformOrigin: '50% 32%' }}
         >
           LAYERS
           <br />
-          <span className="italic font-normal lowercase tracking-[-0.01em] text-white/90">of a</span> FRAME
+          <span className="italic font-normal lowercase tracking-[-0.01em] text-[#eceae2]/88">of a</span> FRAME
         </h1>
       </div>
 
@@ -209,10 +239,10 @@ export function CinemaHUD({ activeStage }: CinemaHUDProps) {
         className="pointer-events-none fixed inset-0 flex items-start justify-center px-6 pt-[11vh] text-center sm:pt-[12vh]"
         style={{ opacity: 0, visibility: 'hidden' }}
       >
-        <h2 className="font-display text-[clamp(2.8rem,9.5vw,7.8rem)] font-normal uppercase leading-[0.86] tracking-[-0.02em] text-white">
+        <h2 className="font-display text-[clamp(2.8rem,9.5vw,7.8rem)] font-normal uppercase leading-[0.86] tracking-[-0.02em] text-[#eceae2] [text-shadow:0_0_28px_rgba(204,232,242,0.15),0_2px_20px_rgba(0,0,0,0.95)]">
           ALL LAYERS
           <br />
-          <span className="italic font-normal lowercase tracking-[-0.01em] text-white/90">make one</span> SHOT
+          <span className="italic font-normal lowercase tracking-[-0.01em] text-[#eceae2]/88">make one</span> SHOT
         </h2>
       </div>
 
@@ -230,12 +260,12 @@ export function CinemaHUD({ activeStage }: CinemaHUDProps) {
               type="button"
               onClick={() => setExpanded((prev) => !prev)}
               aria-expanded={expanded}
-              className="group block w-full max-w-[270px] cursor-pointer text-left [text-shadow:0_2px_20px_rgba(0,0,0,0.92)]"
+              className="group block w-full max-w-[270px] cursor-pointer text-left [text-shadow:0_0_24px_rgba(204,232,242,0.14),0_2px_20px_rgba(0,0,0,0.95)]"
             >
               <div className="flex items-start justify-between gap-4">
-                <span className="font-display text-[28px] font-normal leading-[0.94] tracking-[-0.015em] text-[#f4f2ed] sm:text-[34px]">
+                <span className="font-display text-[28px] font-normal leading-[0.94] tracking-[-0.015em] text-[#eceae2] sm:text-[34px]">
                   {card.titleMain}{' '}
-                  <span className="italic font-normal text-[#f4f2ed]/85">{card.titleItalic}</span>
+                  <span className="italic font-normal text-[#eceae2]/85">{card.titleItalic}</span>
                 </span>
                 <span className="mt-1 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-white/25 text-white/75 transition-colors duration-300 group-hover:border-white/60 group-hover:text-white">
                   <svg
@@ -270,6 +300,7 @@ export function CinemaHUD({ activeStage }: CinemaHUDProps) {
           )}
         </div>
       </div>
+      <AboutOverlay open={aboutOpen} onClose={() => setAboutOpen(false)} />
     </div>
   );
 }
