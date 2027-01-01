@@ -4,8 +4,8 @@ import { sceneRef, setTargetProgress } from '../state/sceneStore';
 const WHEEL_SENSITIVITY = 0.00022;
 const TOUCH_SENSITIVITY = 0.0009;
 const KEY_STEP = 0.05;
-// darkness · chair · TV · side view · blackout · final frame
-export const DETENTS = [0.0, 0.22, 0.42, 0.66, 0.86, 1.0];
+// title · hero · background · lighting · particles · blackout · final frame
+export const DETENTS = [0.0, 0.2, 0.36, 0.52, 0.68, 0.86, 1.0];
 const SNAP_DELAY_MS = 180;
 const MIN_INTENT = 0.0015;
 const LAND_TOLERANCE = 0.05;

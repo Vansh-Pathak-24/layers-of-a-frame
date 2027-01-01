@@ -65,19 +65,22 @@ export function CameraRig() {
     const oblEnd: [number, number, number] = isPortrait ? [9.0, 2.4, 8.4] : [7.6, 2.0, 5.6];
 
     const keyframes: CameraKeyframe[] = [
-      // Darkness + static: wide, held back
+      // Title: wide, held back in the dark
       { t: 0.0, pos: [0.25, 1.0, 7.6 + zPad], look: [0.0, 0.72, 0.3], fov: 38 },
       { t: 0.07, pos: [0.2, 1.0, 7.4 + zPad], look: [0.0, 0.72, 0.3], fov: 38 },
-      // One long, slow push towards the chair
-      { t: 0.14, pos: [0.05, 1.02, 5.6 + zPad * 0.8], look: [-0.4, 0.66, -0.3], fov: 37 },
-      { t: 0.21, pos: [-0.12, 1.04, 4.5 + zPad * 0.7], look: [-0.45, 0.62, -0.45], fov: 36 },
-      { t: 0.27, pos: [-0.15, 1.04, 4.35 + zPad * 0.7], look: [-0.45, 0.62, -0.45], fov: 36 },
-      // The TV, from the side its screen faces
-      { t: 0.38, pos: [-0.9, 0.66, 3.0 + zPad * 0.6], look: [0.75, 0.18, 1.48], fov: 36 },
-      { t: 0.45, pos: [-0.95, 0.64, 2.9 + zPad * 0.6], look: [0.75, 0.18, 1.48], fov: 36 },
-      // One swing side-on so the gaps between layers show
-      { t: 0.52, pos: obl, look: [-0.5, 1.2, -1.2], fov: 42 },
-      { t: 0.74, pos: oblEnd, look: [-0.5, 1.2, -1.2], fov: 42 },
+      // Hero: chair and CRT together
+      { t: 0.14, pos: [0.1, 1.02, 6.0 + zPad * 0.8], look: [0.1, 0.55, 0.2], fov: 37 },
+      { t: 0.2, pos: [0.25, 1.05, 5.4 + zPad * 0.8], look: [0.15, 0.5, 0.35], fov: 37 },
+      { t: 0.26, pos: [0.3, 1.05, 5.3 + zPad * 0.8], look: [0.15, 0.5, 0.35], fov: 37 },
+      // Background: wall, doorway, cracked floor
+      { t: 0.34, pos: [0.6, 1.0, 3.9 + zPad * 0.5], look: [-0.7, 1.0, -1.65], fov: 40 },
+      { t: 0.4, pos: [0.5, 1.0, 3.7 + zPad * 0.5], look: [-0.8, 1.0, -1.65], fov: 40 },
+      // Lighting: swing out so the layers split and the beam reads
+      { t: 0.5, pos: obl, look: [-0.5, 1.5, -1.0], fov: 42 },
+      { t: 0.58, pos: oblEnd, look: [-0.5, 1.5, -1.0], fov: 42 },
+      // Particles: in amongst the ash
+      { t: 0.66, pos: [2.6, 1.7, 5.2 + zPad * 0.5], look: [-0.3, 0.7, 0.6], fov: 38 },
+      { t: 0.74, pos: [2.4, 1.7, 5.0 + zPad * 0.5], look: [-0.3, 0.7, 0.6], fov: 38 },
       // Hidden behind the blackout: back to the opening frame
       { t: 0.8, pos: [0.25, 1.0, 7.6 + zPad], look: [0.0, 0.72, 0.3], fov: 38 },
       { t: 1.0, pos: [0.25, 1.0, 7.6 + zPad], look: [0.0, 0.72, 0.3], fov: 38 },

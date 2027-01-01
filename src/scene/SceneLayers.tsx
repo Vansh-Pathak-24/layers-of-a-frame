@@ -4,7 +4,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { computeLayerZ, LAYERS, smoothstep } from './layersConfig';
 import { sceneRef, syncActiveStage } from '../state/sceneStore';
-import { Blanket, createFlakeTexture, FloorDecals, TvCable, WallDetails } from './details';
+import { createFlakeTexture, FloorDecals, TvCable, WallDetails } from './details';
 
 /** Yaw of the toppled TV: screen faces towards the chair side and the TV camera. */
 const TV_YAW = -1.3;
@@ -31,7 +31,6 @@ const CRT_VERTEX = /* glsl */ `
 const CRT_FRAGMENT = /* glsl */ `
   uniform float uTime;
   uniform float uFlash;
-  uniform float uFigure;
   varying vec2 vUv;
 
   float hash(vec2 p) {
@@ -70,13 +69,6 @@ const CRT_FRAGMENT = /* glsl */ `
     float intensity = mix(0.08, 1.35, clamp(uFlash / 1.35, 0.0, 1.25));
     vec3 color = baseColor * intensity * 0.72;
 
-    // Someone sitting in the static (the set is on its side, so so is the figure)
-    vec2 fp = vec2((vUv.x - 0.5) * 1.146, vUv.y - 0.5);
-    float head = 1.0 - smoothstep(0.075, 0.09, length(fp - vec2(0.0, 0.12)));
-    float torso = 1.0 - smoothstep(0.16, 0.18, length((fp - vec2(0.0, -0.06)) * vec2(1.0, 1.5)));
-    float fig = clamp(head + torso, 0.0, 1.0);
-    float figFlick = 0.75 + 0.25 * step(0.35, hash(vec2(floor(uTime * 9.0), 3.0)));
-    color = mix(color, vec3(0.008, 0.012, 0.016), fig * uFigure * figFlick);
 
     // Cracked glass radiating from an impact point
     vec2 cd = vUv - vec2(0.68, 0.36);
@@ -323,7 +315,6 @@ export function SceneLayers() {
         uniforms: {
           uTime: { value: 0 },
           uFlash: { value: 0.78 },
-          uFigure: { value: 0 },
         },
         transparent: true,
         depthWrite: false,
@@ -543,9 +534,11 @@ export function SceneLayers() {
 
     // ---- Story envelopes --------------------------------------------------
     const lit = smoothstep(0.06, 0.2, p); // key light rises out of the dark
-    const chairFocus = smoothstep(0.1, 0.18, p) * (1 - smoothstep(0.32, 0.4, p));
-    const tvFocus = smoothstep(0.3, 0.38, p) * (1 - smoothstep(0.46, 0.52, p));
-    const splitFocus = smoothstep(0.5, 0.56, p) * (1 - smoothstep(0.73, 0.745, p));
+    const chairFocus = smoothstep(0.1, 0.18, p) * (1 - smoothstep(0.28, 0.34, p));
+    const bgFocus = smoothstep(0.28, 0.34, p) * (1 - smoothstep(0.44, 0.5, p));
+    const splitFocus = smoothstep(0.44, 0.52, p) * (1 - smoothstep(0.73, 0.745, p));
+    const lightFocus = smoothstep(0.46, 0.52, p) * (1 - smoothstep(0.6, 0.64, p));
+    const fxFocus = smoothstep(0.6, 0.66, p) * (1 - smoothstep(0.73, 0.745, p));
     const finale = smoothstep(0.93, 0.99, p);
 
     // ---- Chair: uneven, dying, then suddenly moving again ----------------
@@ -625,8 +618,8 @@ export function SceneLayers() {
       col.needsUpdate = true;
     };
 
-    updateWindParticles(ashGeo, ashData, 4.6, 2.2, 0.14, fxRef.current?.position.z ?? 0, 0.1);
-    updateWindParticles(fgAshGeo, fgAshData, 4.0, 2.9, 0.18, fgRef.current?.position.z ?? 0, 0.16);
+    updateWindParticles(ashGeo, ashData, 4.6, 2.2, 0.14, fxRef.current?.position.z ?? 0, 0.1 + 0.4 * fxFocus);
+    updateWindParticles(fgAshGeo, fgAshData, 4.0, 2.9, 0.18, fgRef.current?.position.z ?? 0, 0.16 + 0.3 * fxFocus);
 
     // ---- CRT: dying signal, figure in the static, cracked glass ------------
     crtScreenMat.uniforms.uTime.value = t;
@@ -637,11 +630,9 @@ export function SceneLayers() {
     const dropout = dropoutGate < -0.78 ? (dropoutGate + 0.78) * 3.4 : 0;
     const crtSignal = Math.max(0.12, Math.min(1.55, baseWave + surge + dropout));
     crtScreenMat.uniforms.uFlash.value = crtSignal;
-    const figureWindow = smoothstep(0.34, 0.4, p) * (1 - smoothstep(0.56, 0.64, p));
-    crtScreenMat.uniforms.uFigure.value = Math.max(figureWindow, finale);
     if (crtLightRef.current) {
       // Low spill: it is the only light in the opening dark, then it steps back behind the key
-      crtLightRef.current.intensity = (0.15 + crtSignal * 1.2) * (1 + 1.4 * (1 - lit)) * (1 + 0.5 * tvFocus);
+      crtLightRef.current.intensity = (0.15 + crtSignal * 1.2) * (1 + 1.4 * (1 - lit));
     }
 
     // ---- Key light: rare flicker only --------------------------------------
@@ -649,11 +640,11 @@ export function SceneLayers() {
     const flick = fph > 12.9 && fph < 13.3 ? (Math.sin(fph * 95) > 0.1 ? 0.85 : 0.18) : 1;
     volumetricMat.uniforms.uTime.value = t;
     coreVolumetricMat.uniforms.uTime.value = t;
-    volumetricMat.uniforms.uIntensity.value = (0.07 + splitFocus * 0.08 + chairFocus * 0.02) * lit * flick;
-    coreVolumetricMat.uniforms.uIntensity.value = (0.035 + splitFocus * 0.05 + chairFocus * 0.015) * lit * flick;
+    volumetricMat.uniforms.uIntensity.value = (0.07 + splitFocus * 0.05 + lightFocus * 0.08 + chairFocus * 0.02) * lit * flick;
+    coreVolumetricMat.uniforms.uIntensity.value = (0.035 + splitFocus * 0.03 + lightFocus * 0.06 + chairFocus * 0.015) * lit * flick;
 
-    ashMat.opacity = 0.7 + splitFocus * 0.2;
-    fgAshMat.opacity = 0.26 + splitFocus * 0.1;
+    ashMat.opacity = 0.7 + fxFocus * 0.3;
+    fgAshMat.opacity = 0.26 + fxFocus * 0.2;
 
     spotTarget.position.z = sceneRef.layerZ[2];
 
@@ -661,22 +652,22 @@ export function SceneLayers() {
     const ease = (cur: number, target: number) => cur + (target - cur) * fade;
 
     // Corners are allowed to go black; only the key, the chair rim and the TV speak.
-    if (hemiRef.current) hemiRef.current.intensity = ease(hemiRef.current.intensity, 0.04 + 0.3 * splitFocus + 0.03 * tvFocus);
+    if (hemiRef.current) hemiRef.current.intensity = ease(hemiRef.current.intensity, 0.04 + 0.3 * splitFocus + 0.08 * bgFocus);
     if (ambientRef.current) ambientRef.current.intensity = ease(ambientRef.current.intensity, 0.01 + 0.18 * splitFocus);
     if (wallLightRef.current) {
       wallLightRef.current.intensity = ease(
         wallLightRef.current.intensity,
-        (0.25 + 0.7 * lit) * (1 - 0.5 * tvFocus) + splitFocus * 2.6
+        (0.25 + 0.7 * lit) + bgFocus * 2.6 + splitFocus * 2.6
       );
     }
     if (spotLightRef.current) {
       spotLightRef.current.intensity = ease(
         spotLightRef.current.intensity,
-        48 * (0.03 + 0.97 * lit) * (1 - 0.62 * tvFocus) * (1 + 0.2 * chairFocus) * flick
+        48 * (0.03 + 0.97 * lit) * (1 - 0.5 * bgFocus) * (1 + 0.2 * chairFocus) * flick
       );
     }
     if (chairRimRef.current) {
-      chairRimRef.current.intensity = ease(chairRimRef.current.intensity, 34 * lit * (1 + 0.7 * chairFocus) * (1 - 0.5 * tvFocus));
+      chairRimRef.current.intensity = ease(chairRimRef.current.intensity, 34 * lit * (1 + 0.7 * chairFocus) * (1 - 0.6 * bgFocus));
     }
     if (rimLightRef.current) {
       rimLightRef.current.intensity = ease(rimLightRef.current.intensity, 0.55 * lit + 0.5 * splitFocus);
@@ -715,7 +706,6 @@ export function SceneLayers() {
       {/* L02_SUBJECT: rocking chair, toppled CRT, blanket, prints and scrapes */}
       <group ref={subjectRef} name="L02_SUBJECT" position={[0, 0, 0]}>
         <FloorDecals />
-        <Blanket position={[-1.35, 0, 0.55]} />
 
         <group ref={rockerRef} position={[-0.45, 0, -0.45]} rotation={[0, 0.44, 0]}>
           <primitive object={rockerModel} />

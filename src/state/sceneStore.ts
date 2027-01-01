@@ -1,5 +1,5 @@
 export type LayerId = 1 | 2 | 3 | 4 | 5;
-export type StageIndex = 0 | 1 | 2 | 3 | 4 | 5;
+export type StageIndex = 0 | 1 | 2 | 3 | 4 | 5 | 6;
 
 export interface SceneLiveRef {
   targetProgress: number;
@@ -28,11 +28,12 @@ export const sceneRef: SceneLiveRef = {
 };
 
 export function computeStage(progress: number): StageIndex {
-  if (progress >= 0.9) return 5;
-  if (progress >= 0.745) return 4;
-  if (progress >= 0.5) return 3;
-  if (progress >= 0.33) return 2;
-  if (progress >= 0.14) return 1;
+  if (progress >= 0.9) return 6;
+  if (progress >= 0.745) return 5;
+  if (progress >= 0.6) return 4;
+  if (progress >= 0.44) return 3;
+  if (progress >= 0.28) return 2;
+  if (progress >= 0.11) return 1;
   return 0;
 }
 
