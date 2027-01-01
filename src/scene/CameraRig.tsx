@@ -73,8 +73,8 @@ export function CameraRig() {
       { t: 0.2, pos: [0.25, 1.05, 5.4 + zPad * 0.8], look: [0.15, 0.5, 0.35], fov: 37 },
       { t: 0.26, pos: [0.3, 1.05, 5.3 + zPad * 0.8], look: [0.15, 0.5, 0.35], fov: 37 },
       // Background: wall, doorway, cracked floor
-      { t: 0.34, pos: [0.6, 1.0, 3.9 + zPad * 0.5], look: [-0.7, 1.0, -1.65], fov: 40 },
-      { t: 0.4, pos: [0.5, 1.0, 3.7 + zPad * 0.5], look: [-0.8, 1.0, -1.65], fov: 40 },
+      { t: 0.34, pos: [0.6, 1.25, 4.6 + zPad * 0.5], look: [-0.5, 0.8, -1.0], fov: 40 },
+      { t: 0.4, pos: [0.5, 1.25, 4.4 + zPad * 0.5], look: [-0.6, 0.8, -1.0], fov: 40 },
       // Lighting: swing out so the layers split and the beam reads
       { t: 0.5, pos: obl, look: [-0.5, 1.5, -1.0], fov: 42 },
       { t: 0.58, pos: oblEnd, look: [-0.5, 1.5, -1.0], fov: 42 },

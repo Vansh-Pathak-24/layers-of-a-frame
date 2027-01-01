@@ -4,7 +4,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { computeLayerZ, LAYERS, smoothstep } from './layersConfig';
 import { sceneRef, syncActiveStage } from '../state/sceneStore';
-import { createFlakeTexture, FloorDecals, TvCable, WallDetails } from './details';
+import { RollerDoor } from './details';
 
 /** Yaw of the toppled TV: screen faces towards the chair side and the TV camera. */
 const TV_YAW = -1.3;
@@ -70,13 +70,6 @@ const CRT_FRAGMENT = /* glsl */ `
     vec3 color = baseColor * intensity * 0.72;
 
 
-    // Cracked glass radiating from an impact point
-    vec2 cd = vUv - vec2(0.68, 0.36);
-    float ca = atan(cd.y, cd.x);
-    float cr = length(cd);
-    float crack = smoothstep(0.018, 0.0, abs(sin(ca * 5.0 + sin(cr * 22.0) * 0.5)) * cr) * (1.0 - smoothstep(0.25, 0.62, cr));
-    crack += smoothstep(0.014, 0.0, abs(sin(ca * 9.0 + cr * 6.0)) * cr) * (1.0 - smoothstep(0.1, 0.32, cr)) * 0.7;
-    color += vec3(0.5, 0.62, 0.68) * crack * 0.6;
 
     gl_FragColor = vec4(color, mask * mix(0.86, 0.98, clamp(uFlash, 0.0, 1.0)));
   }
@@ -183,8 +176,8 @@ export function SceneLayers() {
     return obj;
   }, []);
 
-  const ashMap = useMemo(() => createFlakeTexture(), []);
-  useEffect(() => () => ashMap.dispose(), [ashMap]);
+  // Soft round sprite from the three.js examples (MIT)
+  const ashMap = useTexture('/textures/particles/disc.png');
 
   // Real CC0 Poly Haven brick wall PBR maps
   const wallTextures = useTexture({
@@ -195,9 +188,9 @@ export function SceneLayers() {
 
   // Real CC0 Poly Haven damaged concrete floor PBR maps
   const floorTextures = useTexture({
-    map: '/textures/floor/concrete_floor_damaged_01_diff_1k.jpg',
-    normalMap: '/textures/floor/concrete_floor_damaged_01_nor_gl_1k.jpg',
-    roughnessMap: '/textures/floor/concrete_floor_damaged_01_rough_1k.jpg',
+    map: '/textures/floor2/worn_concrete_floor_diff_1k.jpg',
+    normalMap: '/textures/floor2/worn_concrete_floor_nor_gl_1k.jpg',
+    roughnessMap: '/textures/floor2/worn_concrete_floor_rough_1k.jpg',
   });
 
   useEffect(() => {
@@ -694,7 +687,7 @@ export function SceneLayers() {
         <mesh position={[0, 3.4, -1.65]} receiveShadow material={bgWallMat}>
           <planeGeometry args={[38, 12]} />
         </mesh>
-        <WallDetails />
+        <RollerDoor />
         <mesh position={[0, 0.08, -1.52]} receiveShadow material={floorMat}>
           <boxGeometry args={[38, 0.16, 0.24]} />
         </mesh>
@@ -705,7 +698,6 @@ export function SceneLayers() {
 
       {/* L02_SUBJECT: rocking chair, toppled CRT, blanket, prints and scrapes */}
       <group ref={subjectRef} name="L02_SUBJECT" position={[0, 0, 0]}>
-        <FloorDecals />
 
         <group ref={rockerRef} position={[-0.45, 0, -0.45]} rotation={[0, 0.44, 0]}>
           <primitive object={rockerModel} />
@@ -730,7 +722,6 @@ export function SceneLayers() {
           <mesh position={tvScreenPos} material={crtScreenMat}>
             <planeGeometry args={[tvScreenSize[0], tvScreenSize[1], 10, 10]} />
           </mesh>
-          <TvCable floorX={tvRestingY} />
           <pointLight
             ref={crtLightRef}
             position={[tvScreenPos[0], tvScreenPos[1], tvScreenPos[2] + 0.18]}
