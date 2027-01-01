@@ -1,9 +1,15 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useGLTF, useTexture } from '@react-three/drei';
-import { useFrame } from '@react-three/fiber';
+import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { computeLayerZ, LAYERS, smoothstep } from './layersConfig';
 import { sceneRef, syncActiveStage } from '../state/sceneStore';
+import { Blanket, createFlakeTexture, FloorDecals, TvCable, WallDetails } from './details';
+
+/** Yaw of the toppled TV: screen faces towards the chair side and the TV camera. */
+const TV_YAW = -1.3;
+/** Extra yaw applied to the rocking chair in the final frame so it faces the viewer. */
+const CHAIR_TURN = -0.44;
 
 const ROCKING_CHAIR_URL = '/models/rocking_chair/Rockingchair_01_1k.gltf';
 const TV_MODEL_URL = '/models/tv/Television_01_1k.gltf';
@@ -25,6 +31,7 @@ const CRT_VERTEX = /* glsl */ `
 const CRT_FRAGMENT = /* glsl */ `
   uniform float uTime;
   uniform float uFlash;
+  uniform float uFigure;
   varying vec2 vUv;
 
   float hash(vec2 p) {
@@ -61,26 +68,27 @@ const CRT_FRAGMENT = /* glsl */ `
     vec3 baseColor = mix(deepCyan, paleIce, smoothstep(0.3, 1.0, lum)) * (0.9 + 0.3 * lum);
     // Dark dropout dips and bright surge flashes
     float intensity = mix(0.08, 1.35, clamp(uFlash / 1.35, 0.0, 1.25));
-    vec3 color = baseColor * intensity;
+    vec3 color = baseColor * intensity * 0.72;
+
+    // Someone sitting in the static (the set is on its side, so so is the figure)
+    vec2 fp = vec2((vUv.x - 0.5) * 1.146, vUv.y - 0.5);
+    float head = 1.0 - smoothstep(0.075, 0.09, length(fp - vec2(0.0, 0.12)));
+    float torso = 1.0 - smoothstep(0.16, 0.18, length((fp - vec2(0.0, -0.06)) * vec2(1.0, 1.5)));
+    float fig = clamp(head + torso, 0.0, 1.0);
+    float figFlick = 0.75 + 0.25 * step(0.35, hash(vec2(floor(uTime * 9.0), 3.0)));
+    color = mix(color, vec3(0.008, 0.012, 0.016), fig * uFigure * figFlick);
+
+    // Cracked glass radiating from an impact point
+    vec2 cd = vUv - vec2(0.68, 0.36);
+    float ca = atan(cd.y, cd.x);
+    float cr = length(cd);
+    float crack = smoothstep(0.018, 0.0, abs(sin(ca * 5.0 + sin(cr * 22.0) * 0.5)) * cr) * (1.0 - smoothstep(0.25, 0.62, cr));
+    crack += smoothstep(0.014, 0.0, abs(sin(ca * 9.0 + cr * 6.0)) * cr) * (1.0 - smoothstep(0.1, 0.32, cr)) * 0.7;
+    color += vec3(0.5, 0.62, 0.68) * crack * 0.6;
 
     gl_FragColor = vec4(color, mask * mix(0.86, 0.98, clamp(uFlash, 0.0, 1.0)));
   }
 `;
-
-function createAshTexture(): THREE.CanvasTexture {
-  const canvas = document.createElement('canvas');
-  canvas.width = 64;
-  canvas.height = 64;
-  const ctx = canvas.getContext('2d')!;
-  const grad = ctx.createRadialGradient(32, 32, 2, 32, 32, 30);
-  grad.addColorStop(0, 'rgba(240, 238, 232, 1)');
-  grad.addColorStop(0.35, 'rgba(218, 214, 206, 0.7)');
-  grad.addColorStop(0.7, 'rgba(180, 178, 172, 0.16)');
-  grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, 64, 64);
-  return new THREE.CanvasTexture(canvas);
-}
 
 const VOLUMETRIC_VERTEX = /* glsl */ `
   varying vec2 vUv;
@@ -106,12 +114,12 @@ const VOLUMETRIC_FRAGMENT = /* glsl */ `
 
   void main() {
     // Soft vertical attenuation from narrow source top (vUv.y = 1) to floor (0)
-    float vertical = smoothstep(0.0, 0.25, vUv.y) * smoothstep(1.0, 0.88, vUv.y);
+    float vertical = smoothstep(0.08, 0.4, vUv.y) * smoothstep(1.0, 0.8, vUv.y);
     float topBoost = pow(vUv.y, 1.35) * 0.65 + 0.35;
 
     // Soft Fresnel edge falloff so shaft feels like diffused cinema air, not a sharp cone
     float ndv = abs(dot(normalize(vNormal), normalize(vViewDir)));
-    float edge = pow(ndv, 3.0);
+    float edge = pow(ndv, 4.5);
 
     // Subtle atmospheric shimmer
     float haze = 0.9 + 0.1 * sin(vUv.y * 14.0 - uTime * 0.45) * cos(vUv.x * 8.0 + uTime * 0.25);
@@ -166,6 +174,8 @@ function createAshParticles(
 }
 
 export function SceneLayers() {
+  const { size } = useThree();
+  const isPortrait = size.width / Math.max(size.height, 1) < 0.85;
   const bgRef = useRef<THREE.Group>(null);
   const subjectRef = useRef<THREE.Group>(null);
   const fxRef = useRef<THREE.Group>(null);
@@ -181,7 +191,7 @@ export function SceneLayers() {
     return obj;
   }, []);
 
-  const ashMap = useMemo(() => createAshTexture(), []);
+  const ashMap = useMemo(() => createFlakeTexture(), []);
   useEffect(() => () => ashMap.dispose(), [ashMap]);
 
   // Real CC0 Poly Haven brick wall PBR maps
@@ -233,7 +243,7 @@ export function SceneLayers() {
           const nextList = origList.map((m) => {
             const cloned = m.clone();
             if (cloned instanceof THREE.MeshStandardMaterial) {
-              cloned.color.set('#929492');
+              cloned.color.set('#858784');
               cloned.roughness = Math.max(cloned.roughness, 0.56);
               cloned.metalness = Math.min(cloned.metalness, 0.25);
             }
@@ -270,7 +280,7 @@ export function SceneLayers() {
           const nextList = origList.map((m) => {
             const cloned = m.clone();
             if (cloned instanceof THREE.MeshStandardMaterial) {
-              cloned.color.set('#787c80');
+              cloned.color.set('#46494c');
               cloned.roughness = Math.max(cloned.roughness, 0.5);
               cloned.metalness = Math.min(cloned.metalness, 0.32);
             }
@@ -313,6 +323,7 @@ export function SceneLayers() {
         uniforms: {
           uTime: { value: 0 },
           uFlash: { value: 0.78 },
+          uFigure: { value: 0 },
         },
         transparent: true,
         depthWrite: false,
@@ -412,10 +423,11 @@ export function SceneLayers() {
     []
   );
 
-  const ashData = useMemo(() => createAshParticles(180, [8.6, 5.0, 3.6], -0.2), []);
+  const ashData = useMemo(() => createAshParticles(70, [8.6, 5.0, 3.6], -0.2), []);
   const ashGeo = useMemo(() => {
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(ashData.positions, 3));
+    geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(ashData.positions.length).fill(0.1), 3));
     return geo;
   }, [ashData]);
 
@@ -423,7 +435,8 @@ export function SceneLayers() {
     () =>
       new THREE.PointsMaterial({
         map: ashMap,
-        size: 0.068,
+        size: 0.034,
+        vertexColors: true,
         color: '#d8d4cb',
         transparent: true,
         opacity: 0.65,
@@ -434,10 +447,11 @@ export function SceneLayers() {
     [ashMap]
   );
 
-  const fgAshData = useMemo(() => createAshParticles(36, [6.6, 4.4, 1.4], -0.1), []);
+  const fgAshData = useMemo(() => createAshParticles(16, [6.6, 4.4, 1.4], -0.1), []);
   const fgAshGeo = useMemo(() => {
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(fgAshData.positions, 3));
+    geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(fgAshData.positions.length).fill(0.16), 3));
     return geo;
   }, [fgAshData]);
 
@@ -445,10 +459,11 @@ export function SceneLayers() {
     () =>
       new THREE.PointsMaterial({
         map: ashMap,
-        size: 0.21,
+        size: 0.13,
+        vertexColors: true,
         color: '#ccc8bf',
         transparent: true,
-        opacity: 0.34,
+        opacity: 0.26,
         depthWrite: false,
         sizeAttenuation: true,
       }),
@@ -479,10 +494,19 @@ export function SceneLayers() {
     fgAshMat,
   ]);
 
-  // Ref for layer lights to smoothly adjust during soloing / plate focus
+  // Lights animated per story beat
   const wallLightRef = useRef<THREE.PointLight>(null);
   const spotLightRef = useRef<THREE.SpotLight>(null);
   const rimLightRef = useRef<THREE.DirectionalLight>(null);
+  const hemiRef = useRef<THREE.HemisphereLight>(null);
+  const ambientRef = useRef<THREE.AmbientLight>(null);
+  const chairRimRef = useRef<THREE.SpotLight>(null);
+  const chairRimTarget = useMemo(() => {
+    const obj = new THREE.Object3D();
+    obj.position.set(-0.45, 0.6, -0.45);
+    return obj;
+  }, []);
+  const rock = useRef({ phase: 0 });
 
   useFrame((state, rawDelta) => {
     const dt = Math.min(rawDelta, 0.05);
@@ -494,69 +518,86 @@ export function SceneLayers() {
     sceneRef.smoothProgress = prev + (sceneRef.targetProgress - prev) * lerpAlpha;
     sceneRef.velocity = (sceneRef.smoothProgress - prev) / Math.max(dt, 0.001);
 
-    // Subtle recoil shake on slam (no white screen flash)
+    // Recoil shake when the layers slam shut out of the blackout
     const p = sceneRef.smoothProgress;
-    if (sceneRef.wasBelowSlam && p >= 0.92) {
-      sceneRef.shake = 0.75;
+    if (sceneRef.wasBelowSlam && p >= 0.93) {
+      sceneRef.shake = 0.8;
       sceneRef.wasBelowSlam = false;
     } else if (p < 0.85) {
       sceneRef.wasBelowSlam = true;
     }
-    sceneRef.shake = Math.max(0, sceneRef.shake - dt * 5.2);
+    sceneRef.shake = Math.max(0, sceneRef.shake - dt * 4.5);
 
-    // Sync discrete stage only (zero React re-renders during smooth scroll)
     syncActiveStage(p);
 
-    // Compute per-layer target Z from sequential scroll tour
+    // Per-layer target Z
     const groups = [bgRef.current, subjectRef.current, fxRef.current, lightRef.current, fgRef.current];
     LAYERS.forEach((cfg, idx) => {
       const grp = groups[idx];
       if (!grp) return;
       const targetZ = computeLayerZ(cfg.id, p);
-      // Convert per-frame mass into frame-rate independent smoothing
       const damp = 1 - Math.exp(-cfg.mass * 60 * dt);
       grp.position.z += (targetZ - grp.position.z) * damp;
       sceneRef.layerZ[cfg.id] = grp.position.z;
     });
 
-    // Subtle idle life for the hero subject + Frame 0 eerie rocking motion
-    const tourWeight = p > 0.1 && p < 0.9 ? 1 : 0;
+    // ---- Story envelopes --------------------------------------------------
+    const lit = smoothstep(0.06, 0.2, p); // key light rises out of the dark
+    const chairFocus = smoothstep(0.1, 0.18, p) * (1 - smoothstep(0.32, 0.4, p));
+    const tvFocus = smoothstep(0.3, 0.38, p) * (1 - smoothstep(0.46, 0.52, p));
+    const splitFocus = smoothstep(0.5, 0.56, p) * (1 - smoothstep(0.73, 0.745, p));
+    const finale = smoothstep(0.93, 0.99, p);
+
+    // ---- Chair: uneven, dying, then suddenly moving again ----------------
     if (subjectRef.current) {
-      subjectRef.current.rotation.y = Math.sin(t * 0.25) * 0.015 + tourWeight * 0.04;
+      subjectRef.current.rotation.y = Math.sin(t * 0.25) * 0.012;
     }
     if (rockerRef.current) {
-      rockerRef.current.rotation.x = Math.sin(t * 2.0) * 0.125;
+      const cycle = 19;
+      const ct = t % cycle;
+      const kick = 0.55 + 0.45 * Math.abs(Math.sin(Math.floor(t / cycle) * 2.7 + 1.0));
+      const energy = kick * Math.exp(-ct / 4.2) * (1 - finale);
+      rock.current.phase += (1.45 + 0.95 * energy + 0.22 * Math.sin(t * 0.7)) * dt;
+      const ph = rock.current.phase;
+      rockerRef.current.rotation.x =
+        energy * 0.17 * (Math.sin(ph) + 0.35 * Math.sin(ph * 2.3 + 1.7)) +
+        0.006 * Math.sin(t * 0.9) * (1 - finale);
+      // Final frame: the chair has turned to face the viewer
+      rockerRef.current.rotation.y = 0.44 + finale * CHAIR_TURN;
     }
 
-    // Wind-blown horizontal ash drift with gentle cursor repulsion
+    // ---- Wind ash with cursor repulsion; flakes glow only inside the beam --
     const velBoost = Math.min(Math.abs(sceneRef.velocity) * 0.5, 0.65);
     const cursorX = sceneRef.pointer.x * 3.4;
     const cursorY = sceneRef.pointer.y * 1.9 + 1.15;
     const repelRadius = 1.35;
     const dampBack = Math.exp(-3.2 * dt);
+    const beamX = 0.06;
+    const beamZ = 0.18 + (lightRef.current?.position.z ?? 0);
 
     const updateWindParticles = (
       geo: THREE.BufferGeometry,
       data: typeof ashData,
       wrapHalfX: number,
       speedMult: number,
-      waveAmp: number
+      waveAmp: number,
+      groupZ: number,
+      floorGlow: number
     ) => {
       const attr = geo.getAttribute('position') as THREE.BufferAttribute;
+      const col = geo.getAttribute('color') as THREE.BufferAttribute;
       const arr = attr.array as Float32Array;
+      const carr = col.array as Float32Array;
       for (let i = 0; i < data.speeds.length; i++) {
-        // Recover underlying wind-stream X by removing previous frame's offset
         let streamX = arr[i * 3] - data.offsetX[i];
         streamX += (data.speeds[i] * speedMult + velBoost * 0.9) * dt;
         if (streamX > wrapHalfX) streamX = -wrapHalfX;
 
         const streamY = data.baseY[i] + Math.sin(t * 0.8 + data.phases[i]) * waveAmp;
 
-        // Smoothly damp previous cursor offset back to zero
         data.offsetX[i] *= dampBack;
         data.offsetY[i] *= dampBack;
 
-        // Push gently away from pointer in world-plane space
         const px = streamX + data.offsetX[i];
         const py = streamY + data.offsetY[i];
         const dx = px - cursorX;
@@ -569,16 +610,25 @@ export function SceneLayers() {
           data.offsetY[i] += (dy / dist) * push;
         }
 
-        arr[i * 3] = streamX + data.offsetX[i];
-        arr[i * 3 + 1] = streamY + data.offsetY[i];
+        arr[i * 3] = px;
+        arr[i * 3 + 1] = py;
+
+        const bx = px - beamX;
+        const bz = arr[i * 3 + 2] + groupZ - beamZ;
+        const inBeam = Math.exp(-(bx * bx + bz * bz) / 1.5) * (0.45 + 0.55 * Math.min(1, Math.max(0, py / 2.4)));
+        const b = (floorGlow + (1 - floorGlow) * inBeam) * (0.2 + 0.8 * lit);
+        carr[i * 3] = b;
+        carr[i * 3 + 1] = b;
+        carr[i * 3 + 2] = b;
       }
       attr.needsUpdate = true;
+      col.needsUpdate = true;
     };
 
-    updateWindParticles(ashGeo, ashData, 4.6, 2.2, 0.14);
-    updateWindParticles(fgAshGeo, fgAshData, 4.0, 2.9, 0.18);
+    updateWindParticles(ashGeo, ashData, 4.6, 2.2, 0.14, fxRef.current?.position.z ?? 0, 0.1);
+    updateWindParticles(fgAshGeo, fgAshData, 4.0, 2.9, 0.18, fgRef.current?.position.z ?? 0, 0.16);
 
-    // Irregular dying-CRT flashing signal (surges + eerie dropouts, not a robotic strobe)
+    // ---- CRT: dying signal, figure in the static, cracked glass ------------
     crtScreenMat.uniforms.uTime.value = t;
     const baseWave = 0.78 + 0.22 * Math.sin(t * 7.3) * Math.sin(t * 2.9);
     const surgeGate = Math.sin(t * 1.9 + Math.sin(t * 0.67) * 2.4);
@@ -587,49 +637,49 @@ export function SceneLayers() {
     const dropout = dropoutGate < -0.78 ? (dropoutGate + 0.78) * 3.4 : 0;
     const crtSignal = Math.max(0.12, Math.min(1.55, baseWave + surge + dropout));
     crtScreenMat.uniforms.uFlash.value = crtSignal;
+    const figureWindow = smoothstep(0.34, 0.4, p) * (1 - smoothstep(0.56, 0.64, p));
+    crtScreenMat.uniforms.uFigure.value = Math.max(figureWindow, finale);
     if (crtLightRef.current) {
-      crtLightRef.current.intensity = 0.35 + crtSignal * 3.4;
+      // Low spill: it is the only light in the opening dark, then it steps back behind the key
+      crtLightRef.current.intensity = (0.15 + crtSignal * 1.2) * (1 + 1.4 * (1 - lit)) * (1 + 0.5 * tvFocus);
     }
 
-    // Update volumetric shader time (steady beam, zero flicker)
+    // ---- Key light: rare flicker only --------------------------------------
+    const fph = t % 13.7;
+    const flick = fph > 12.9 && fph < 13.3 ? (Math.sin(fph * 95) > 0.1 ? 0.85 : 0.18) : 1;
     volumetricMat.uniforms.uTime.value = t;
     coreVolumetricMat.uniforms.uTime.value = t;
+    volumetricMat.uniforms.uIntensity.value = (0.07 + splitFocus * 0.08 + chairFocus * 0.02) * lit * flick;
+    coreVolumetricMat.uniforms.uIntensity.value = (0.035 + splitFocus * 0.05 + chairFocus * 0.015) * lit * flick;
 
-    // Stage-focused dynamic lighting envelopes
-    const chairFocus = smoothstep(0.14, 0.21, p) * (1 - smoothstep(0.32, 0.38, p));
-    const bgFocus = smoothstep(0.35, 0.41, p) * (1 - smoothstep(0.51, 0.57, p));
-    const lightFocus = smoothstep(0.55, 0.60, p) * (1 - smoothstep(0.70, 0.76, p));
-    const fxFocus = smoothstep(0.73, 0.78, p) * (1 - smoothstep(0.86, 0.91, p));
+    ashMat.opacity = 0.7 + splitFocus * 0.2;
+    fgAshMat.opacity = 0.26 + splitFocus * 0.1;
 
-    // Smooth stage-focused transitions
-    const fadeSpeed = 1 - Math.exp(-9 * dt);
-    const targetAshOp = 0.65 + fxFocus * 0.31;
-    ashMat.opacity += (targetAshOp - ashMat.opacity) * fadeSpeed;
-    const targetVol = 0.15 + lightFocus * 0.25;
-    volumetricMat.uniforms.uIntensity.value +=
-      (targetVol - volumetricMat.uniforms.uIntensity.value) * fadeSpeed;
-    const targetCoreVol = 0.07 + lightFocus * 0.21;
-    coreVolumetricMat.uniforms.uIntensity.value +=
-      (targetCoreVol - coreVolumetricMat.uniforms.uIntensity.value) * fadeSpeed;
-    const targetFgAshOp = 0.34 + fxFocus * 0.34;
-    fgAshMat.opacity += (targetFgAshOp - fgAshMat.opacity) * fadeSpeed;
-
-    // Keep spotlight target locked directly onto the chair's live Z position
     spotTarget.position.z = sceneRef.layerZ[2];
 
+    const fade = 1 - Math.exp(-9 * dt);
+    const ease = (cur: number, target: number) => cur + (target - cur) * fade;
+
+    // Corners are allowed to go black; only the key, the chair rim and the TV speak.
+    if (hemiRef.current) hemiRef.current.intensity = ease(hemiRef.current.intensity, 0.04 + 0.3 * splitFocus + 0.03 * tvFocus);
+    if (ambientRef.current) ambientRef.current.intensity = ease(ambientRef.current.intensity, 0.01 + 0.18 * splitFocus);
     if (wallLightRef.current) {
-      // Keep brick wall eerily illuminated; boost strongly on Background focus
-      const targetWall = 3.2 - chairFocus * 0.9 + bgFocus * 5.0;
-      wallLightRef.current.intensity += (targetWall - wallLightRef.current.intensity) * fadeSpeed;
+      wallLightRef.current.intensity = ease(
+        wallLightRef.current.intensity,
+        (0.25 + 0.7 * lit) * (1 - 0.5 * tvFocus) + splitFocus * 2.6
+      );
     }
     if (spotLightRef.current) {
-      const targetSpot = 44 + chairFocus * 38 + lightFocus * 28;
-      spotLightRef.current.intensity += (targetSpot - spotLightRef.current.intensity) * fadeSpeed;
+      spotLightRef.current.intensity = ease(
+        spotLightRef.current.intensity,
+        48 * (0.03 + 0.97 * lit) * (1 - 0.62 * tvFocus) * (1 + 0.2 * chairFocus) * flick
+      );
+    }
+    if (chairRimRef.current) {
+      chairRimRef.current.intensity = ease(chairRimRef.current.intensity, 34 * lit * (1 + 0.7 * chairFocus) * (1 - 0.5 * tvFocus));
     }
     if (rimLightRef.current) {
-      const targetRim = 1.8 + chairFocus * 1.6;
-      rimLightRef.current.intensity += (targetRim - rimLightRef.current.intensity) * fadeSpeed;
-      // Codrops-inspired pointer-reactive rim sheen across the chair & damp wall
+      rimLightRef.current.intensity = ease(rimLightRef.current.intensity, 0.55 * lit + 0.5 * splitFocus);
       const rx = -3.2 + sceneRef.pointer.x * 2.4;
       const ry = 2.6 + sceneRef.pointer.y * 0.9;
       rimLightRef.current.position.x += (rx - rimLightRef.current.position.x) * (1 - Math.exp(-4.5 * dt));
@@ -639,66 +689,82 @@ export function SceneLayers() {
 
   return (
     <group name="LOAF_ROOT">
-      {/* Single cheap hemisphere fill for subtle top/bottom studio bounce (0 extra passes) */}
-      <hemisphereLight args={['#3b4a58', '#08090a', 0.48]} />
-      <ambientLight intensity={0.1} color="#8693a1" />
+      <hemisphereLight ref={hemiRef} args={['#3b4a58', '#050607', 0.04]} />
+      <ambientLight ref={ambientRef} intensity={0.01} color="#8693a1" />
 
       {/* Fixed continuous dark floor shadow-catcher so floor never slices off when L01 moves back */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.004, 3.0]} receiveShadow material={groundCatcherMat}>
         <planeGeometry args={[30, 30]} />
       </mesh>
 
-      {/* L01_BG: Cold damp brick wall + wide continuous concrete floor */}
+      {/* L01_BG: damp brick wall with stains, peeling plaster and a dark doorway + concrete floor */}
       <group ref={bgRef} name="L01_BG">
-        <pointLight ref={wallLightRef} position={[0, 1.85, 0.85]} intensity={3.2} distance={13} decay={1.5} color="#aab6b4" />
+        <pointLight ref={wallLightRef} position={[0, 1.85, 0.85]} intensity={0.25} distance={13} decay={1.5} color="#aab6b4" />
         <mesh position={[0, 3.4, -1.65]} receiveShadow material={bgWallMat}>
           <planeGeometry args={[38, 12]} />
         </mesh>
-        {/* Subtle stone ledge skirting at base of wall */}
+        <WallDetails />
         <mesh position={[0, 0.08, -1.52]} receiveShadow material={floorMat}>
           <boxGeometry args={[38, 0.16, 0.24]} />
         </mesh>
-        {/* Wide concrete floor slab */}
         <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 4.5]} receiveShadow material={floorMat}>
           <planeGeometry args={[28, 28]} />
         </mesh>
       </group>
 
-      {/* L02_SUBJECT: Empty rocking chair + fallen flashing CRT TV farther forward */}
+      {/* L02_SUBJECT: rocking chair, toppled CRT, blanket, prints and scrapes */}
       <group ref={subjectRef} name="L02_SUBJECT" position={[0, 0, 0]}>
+        <FloorDecals />
+        <Blanket position={[-1.35, 0, 0.55]} />
+
         <group ref={rockerRef} position={[-0.45, 0, -0.45]} rotation={[0, 0.44, 0]}>
           <primitive object={rockerModel} />
         </group>
 
-        <group position={[0.78, tvRestingY, 1.48]} rotation={[0.06, -0.64, -Math.PI / 2 + 0.03]}>
+        {/* Narrow cold rim light that carves the chair out of the dark */}
+        <primitive object={chairRimTarget} />
+        <spotLight
+          ref={chairRimRef}
+          position={[-2.1, 2.3, -1.7]}
+          target={chairRimTarget}
+          intensity={0}
+          angle={0.3}
+          penumbra={0.7}
+          decay={1.6}
+          distance={9}
+          color="#9cc6dc"
+        />
+
+        <group position={[isPortrait ? 0.5 : 0.78, tvRestingY, isPortrait ? 1.2 : 1.48]} rotation={[0.04, TV_YAW, -Math.PI / 2 + 0.03]}>
           <primitive object={tvModel} />
           <mesh position={tvScreenPos} material={crtScreenMat}>
             <planeGeometry args={[tvScreenSize[0], tvScreenSize[1], 10, 10]} />
           </mesh>
+          <TvCable floorX={tvRestingY} />
           <pointLight
             ref={crtLightRef}
             position={[tvScreenPos[0], tvScreenPos[1], tvScreenPos[2] + 0.18]}
             color="#7fb4c9"
-            intensity={3.0}
-            distance={4.2}
-            decay={1.8}
+            intensity={1.2}
+            distance={3.2}
+            decay={1.9}
           />
         </group>
       </group>
 
-      {/* L03_FX: Wind-blown fallout ash shifted closer toward camera */}
+      {/* L03_FX: sparse irregular ash */}
       <group ref={fxRef} name="L03_FX" position={[0, 0, 0.8]}>
         <points geometry={ashGeo} material={ashMat} />
       </group>
 
-      {/* L04_LIGHT: Overhead key spotlight, rim light, and volumetric haze cone */}
+      {/* L04_LIGHT: overhead key, rim, soft volumetric haze */}
       <group ref={lightRef} name="L04_LIGHT">
         <primitive object={spotTarget} />
         <spotLight
           ref={spotLightRef}
           position={[0.35, 4.75, 1.35]}
           target={spotTarget}
-          intensity={44}
+          intensity={1}
           angle={0.56}
           penumbra={0.92}
           decay={1.5}
@@ -710,9 +776,7 @@ export function SceneLayers() {
           shadow-bias={-0.0004}
           shadow-radius={3}
         />
-        {/* Sculpted cold slate rim/key light carving every chair contour */}
-        <directionalLight ref={rimLightRef} position={[-3.2, 2.6, 1.2]} intensity={1.8} color="#b8cde0" />
-        {/* Overhead lamp housing + glowing downward lens disk */}
+        <directionalLight ref={rimLightRef} position={[-3.2, 2.6, 1.2]} intensity={0} color="#b8cde0" />
         <mesh position={[0.06, 4.55, 0.18]}>
           <cylinderGeometry args={[0.14, 0.26, 0.12, 16]} />
           <meshBasicMaterial color="#1d2022" />
@@ -721,17 +785,15 @@ export function SceneLayers() {
           <circleGeometry args={[0.21, 20]} />
           <meshBasicMaterial color="#f4f7f5" />
         </mesh>
-        {/* Outer wide-top diffused volumetric haze shaft */}
         <mesh position={[0.06, 2.15, 0.18]} material={volumetricMat}>
           <cylinderGeometry args={[0.55, 3.1, 5.4, 32, 1, true]} />
         </mesh>
-        {/* Tighter inner core Fresnel beam descending directly from the lens */}
         <mesh position={[0.06, 1.95, 0.18]} material={coreVolumetricMat}>
           <cylinderGeometry args={[0.16, 1.35, 5.2, 24, 1, true]} />
         </mesh>
       </group>
 
-      {/* L05_FG: Large near-camera out-of-focus wind-blown ash */}
+      {/* L05_FG: a few large out-of-focus flakes near the lens */}
       <group ref={fgRef} name="L05_FG" position={[0, 0, 2.8]}>
         <points geometry={fgAshGeo} material={fgAshMat} />
       </group>
