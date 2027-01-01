@@ -1,52 +1,66 @@
 import { useEffect } from 'react';
 import { sceneRef, setTargetProgress } from '../state/sceneStore';
 
-const WHEEL_SENSITIVITY = 0.00018;
-const TOUCH_SENSITIVITY = 0.00075;
-const KEY_STEP = 0.045;
-const DETENTS = [0.0, 0.26, 0.46, 0.65, 0.82, 1.0];
-const DETENT_RADIUS = 0.065;
-const DETENT_DELAY_MS = 220;
+const WHEEL_SENSITIVITY = 0.00022;
+const TOUCH_SENSITIVITY = 0.0009;
+const KEY_STEP = 0.05;
+// darkness · chair · TV · side view · blackout · final frame
+export const DETENTS = [0.0, 0.22, 0.42, 0.66, 0.86, 1.0];
+const SNAP_DELAY_MS = 180;
+const MIN_INTENT = 0.0015;
+const LAND_TOLERANCE = 0.05;
 
 export function useVirtualScroll() {
   useEffect(() => {
     let lastTouchY: number | null = null;
     let snapTimer: number | null = null;
+    let gestureStart: number | null = null;
 
-    const scheduleDetentSnap = () => {
-      if (snapTimer !== null) {
-        window.clearTimeout(snapTimer);
+    const beginGesture = () => {
+      if (gestureStart === null) gestureStart = sceneRef.targetProgress;
+    };
+
+    // Snap in the direction the user actually scrolled, so even a small deliberate
+    // scroll moves to the next stop instead of falling back to the one it left.
+    const settle = () => {
+      const cur = sceneRef.targetProgress;
+      const start = gestureStart ?? cur;
+      gestureStart = null;
+      const moved = cur - start;
+      if (Math.abs(moved) < MIN_INTENT) return;
+
+      let target = cur;
+      if (moved > 0) {
+        const next = DETENTS.find((d) => d > start + 0.001 && d >= cur - LAND_TOLERANCE);
+        target = next ?? DETENTS[DETENTS.length - 1];
+      } else {
+        const prev = [...DETENTS].reverse().find((d) => d < start - 0.001 && d <= cur + LAND_TOLERANCE);
+        target = prev ?? DETENTS[0];
       }
-      snapTimer = window.setTimeout(() => {
-        const cur = sceneRef.targetProgress;
-        let closest = DETENTS[0];
-        let minDist = Math.abs(cur - closest);
-        for (const d of DETENTS) {
-          const dist = Math.abs(cur - d);
-          if (dist < minDist) {
-            minDist = dist;
-            closest = d;
-          }
-        }
-        if (minDist > 0.001 && minDist <= DETENT_RADIUS) {
-          setTargetProgress(closest);
-        }
-      }, DETENT_DELAY_MS);
+      setTargetProgress(target);
+    };
+
+    const scheduleSettle = () => {
+      if (snapTimer !== null) window.clearTimeout(snapTimer);
+      snapTimer = window.setTimeout(settle, SNAP_DELAY_MS);
+    };
+
+    const nudge = (delta: number) => {
+      beginGesture();
+      setTargetProgress(sceneRef.targetProgress + delta);
+      scheduleSettle();
     };
 
     const onWheel = (e: WheelEvent) => {
       if (sceneRef.isModalOpen) return;
       e.preventDefault();
       const delta = e.deltaMode === 1 ? e.deltaY * 32 : e.deltaY;
-      setTargetProgress(sceneRef.targetProgress + delta * WHEEL_SENSITIVITY);
-      scheduleDetentSnap();
+      nudge(delta * WHEEL_SENSITIVITY);
     };
 
     const onTouchStart = (e: TouchEvent) => {
       if (sceneRef.isModalOpen) return;
-      if (e.touches.length === 1) {
-        lastTouchY = e.touches[0].clientY;
-      }
+      if (e.touches.length === 1) lastTouchY = e.touches[0].clientY;
     };
 
     const onTouchMove = (e: TouchEvent) => {
@@ -56,14 +70,13 @@ export function useVirtualScroll() {
       const currentY = e.touches[0].clientY;
       const dy = lastTouchY - currentY;
       lastTouchY = currentY;
-      setTargetProgress(sceneRef.targetProgress + dy * TOUCH_SENSITIVITY);
-      scheduleDetentSnap();
+      nudge(dy * TOUCH_SENSITIVITY);
     };
 
     const onTouchEnd = () => {
       if (sceneRef.isModalOpen) return;
       lastTouchY = null;
-      scheduleDetentSnap();
+      scheduleSettle();
     };
 
     const onPointerMove = (e: PointerEvent) => {
@@ -75,12 +88,10 @@ export function useVirtualScroll() {
       if (sceneRef.isModalOpen) return;
       if (e.key === 'ArrowDown' || e.key === 'ArrowRight' || e.key === ' ') {
         e.preventDefault();
-        setTargetProgress(sceneRef.targetProgress + KEY_STEP);
-        scheduleDetentSnap();
+        nudge(KEY_STEP);
       } else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') {
         e.preventDefault();
-        setTargetProgress(sceneRef.targetProgress - KEY_STEP);
-        scheduleDetentSnap();
+        nudge(-KEY_STEP);
       }
     };
 

@@ -101,68 +101,13 @@ export function easeInExpo(t: number): number {
  *   0.88 - 1.00 : Slam back to Z = 0 with spring overshoot
  */
 const LAYER_KEYFRAMES: Record<LayerId, Array<[number, number]>> = {
-  // L01_BG: Brick wall
-  1: [
-    [0.0, 0.0],
-    [0.13, -1.8],
-    [0.21, -5.5],
-    [0.51, -5.5],
-    [0.7, -5.5],
-    [0.86, -4.8],
-    [0.95, 0.0],
-    [1.0, 0.0],
-  ],
-  // L02_SUBJECT: Rocking chair & fallen CRT TV (surges forward as camera dashes in)
-  2: [
-    [0.0, 0.0],
-    [0.11, 0.85],
-    [0.21, 2.2],
-    [0.32, 2.2],
-    [0.41, 0.6],
-    [0.51, 0.6],
-    [0.6, 0.85],
-    [0.7, 0.85],
-    [0.78, 0.9],
-    [0.86, 0.9],
-    [0.95, 0.0],
-    [1.0, 0.0],
-  ],
-  // L03_FX: Wind-blown ash sim
-  3: [
-    [0.0, 0.0],
-    [0.13, 0.5],
-    [0.21, 1.4],
-    [0.6, 1.4],
-    [0.78, 3.0],
-    [0.86, 3.0],
-    [0.95, 0.0],
-    [1.0, 0.0],
-  ],
-  // L04_LIGHT: Overhead spotlight & volumetric shaft (separates visibly in stage 3)
-  4: [
-    [0.0, 0.0],
-    [0.13, 0.4],
-    [0.21, 1.8],
-    [0.32, 1.8],
-    [0.41, 0.4],
-    [0.51, 0.4],
-    [0.6, 1.55],
-    [0.7, 1.55],
-    [0.78, 1.0],
-    [0.86, 1.0],
-    [0.95, 0.0],
-    [1.0, 0.0],
-  ],
-  // L05_FG: Near bokeh wind ash
-  5: [
-    [0.0, 0.0],
-    [0.13, 1.4],
-    [0.21, 4.4],
-    [0.78, 4.4],
-    [0.86, 4.4],
-    [0.95, 0.0],
-    [1.0, 0.0],
-  ],
+  // Layers stay almost stacked while we push in on the chair and the TV,
+  // then split wide for the oblique side view (0.52 - 0.88) and slam shut after the blackout.
+  1: [[0, 0], [0.22, -0.2], [0.42, -0.4], [0.52, -4.6], [0.88, -4.6], [0.95, 0], [1, 0]],
+  2: [[0, 0], [0.22, 0.3], [0.42, 0.5], [0.52, 0.4], [0.88, 0.4], [0.95, 0], [1, 0]],
+  3: [[0, 0], [0.3, 0.2], [0.52, 2.0], [0.88, 2.0], [0.95, 0], [1, 0]],
+  4: [[0, 0], [0.3, 0.2], [0.52, 1.8], [0.88, 1.8], [0.95, 0], [1, 0]],
+  5: [[0, 0], [0.3, 0.3], [0.52, 2.4], [0.88, 2.4], [0.95, 0], [1, 0]],
 };
 
 function sampleKeyframes(keys: Array<[number, number]>, p: number): number {

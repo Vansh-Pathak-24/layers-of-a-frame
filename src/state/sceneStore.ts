@@ -28,11 +28,11 @@ export const sceneRef: SceneLiveRef = {
 };
 
 export function computeStage(progress: number): StageIndex {
-  if (progress >= 0.91) return 5;
-  if (progress >= 0.74) return 4;
-  if (progress >= 0.56) return 3;
-  if (progress >= 0.36) return 2;
-  if (progress >= 0.15) return 1;
+  if (progress >= 0.9) return 5;
+  if (progress >= 0.745) return 4;
+  if (progress >= 0.5) return 3;
+  if (progress >= 0.33) return 2;
+  if (progress >= 0.14) return 1;
   return 0;
 }
 

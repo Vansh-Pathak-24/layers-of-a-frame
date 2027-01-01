@@ -60,68 +60,27 @@ export function CameraRig() {
     const t = state.clock.elapsedTime;
     const p = sceneRef.smoothProgress;
     const isPortrait = size.width / Math.max(size.height, 1) < 0.85;
-    const zPad = isPortrait ? 1.8 : 0;
+    const zPad = isPortrait ? 2.4 : 0;
+    const obl: [number, number, number] = isPortrait ? [9.5, 2.6, 9.0] : [8.2, 2.1, 6.0];
+    const oblEnd: [number, number, number] = isPortrait ? [9.0, 2.4, 8.4] : [7.6, 2.0, 5.6];
 
     const keyframes: CameraKeyframe[] = [
-      // Wide lonely doorway
-      { t: 0.0, pos: [0, 1.22, 6.1 + zPad], look: [0.08, 0.65, 0.25], fov: 36 },
-      // Dash-in swoop past fallen TV as title flies through viewer
-      { t: 0.11, pos: [0.58, 0.88, 4.95 + zPad * 0.7], look: [0.05, 0.58, 1.15], fov: 43 },
-      // Stage 1: Rocking Chair & fallen CRT dwell plateau (full margin for both props)
-      {
-        t: 0.21,
-        pos: [isPortrait ? 1.15 : 1.55, 1.18, 6.25 + zPad * 0.5],
-        look: [0.16, 0.36, 2.75],
-        fov: 40,
-      },
-      {
-        t: 0.32,
-        pos: [isPortrait ? 1.15 : 1.55, 1.18, 6.25 + zPad * 0.5],
-        look: [0.16, 0.36, 2.75],
-        fov: 40,
-      },
-      // Stage 2: Cracked Slab & masonry dwell plateau
-      {
-        t: 0.41,
-        pos: [isPortrait ? 1.25 : 1.85, 1.48, 1.55 + zPad * 0.5],
-        look: [-0.1, 1.45, -5.2],
-        fov: 37,
-      },
-      {
-        t: 0.51,
-        pos: [isPortrait ? 1.25 : 1.85, 1.48, 1.55 + zPad * 0.5],
-        look: [-0.1, 1.45, -5.2],
-        fov: 37,
-      },
-      // Stage 3: Volumetric key shaft dwell plateau
-      {
-        t: 0.6,
-        pos: [isPortrait ? 0.45 : 0.65, 1.42, 5.75 + zPad * 0.45],
-        look: [0.08, 1.08, 1.15],
-        fov: 36,
-      },
-      {
-        t: 0.7,
-        pos: [isPortrait ? 0.45 : 0.65, 1.42, 5.75 + zPad * 0.45],
-        look: [0.08, 1.08, 1.15],
-        fov: 36,
-      },
-      // Stage 4: Wind fallout dwell plateau
-      {
-        t: 0.78,
-        pos: [isPortrait ? -0.75 : -1.15, 1.04, 4.85 + zPad * 0.45],
-        look: [0.15, 0.84, 1.25],
-        fov: 39,
-      },
-      {
-        t: 0.86,
-        pos: [isPortrait ? -0.75 : -1.15, 1.04, 4.85 + zPad * 0.45],
-        look: [0.15, 0.84, 1.25],
-        fov: 39,
-      },
-      // Return to wide lonely doorway
-      { t: 0.94, pos: [0, 1.22, 6.1 + zPad], look: [0.08, 0.65, 0.25], fov: 36 },
-      { t: 1.0, pos: [0, 1.22, 6.1 + zPad], look: [0.08, 0.65, 0.25], fov: 36 },
+      // Darkness + static: wide, held back
+      { t: 0.0, pos: [0.25, 1.0, 7.6 + zPad], look: [0.0, 0.72, 0.3], fov: 38 },
+      { t: 0.07, pos: [0.2, 1.0, 7.4 + zPad], look: [0.0, 0.72, 0.3], fov: 38 },
+      // One long, slow push towards the chair
+      { t: 0.14, pos: [0.05, 1.02, 5.6 + zPad * 0.8], look: [-0.4, 0.66, -0.3], fov: 37 },
+      { t: 0.21, pos: [-0.12, 1.04, 4.5 + zPad * 0.7], look: [-0.45, 0.62, -0.45], fov: 36 },
+      { t: 0.27, pos: [-0.15, 1.04, 4.35 + zPad * 0.7], look: [-0.45, 0.62, -0.45], fov: 36 },
+      // The TV, from the side its screen faces
+      { t: 0.38, pos: [-0.9, 0.66, 3.0 + zPad * 0.6], look: [0.75, 0.18, 1.48], fov: 36 },
+      { t: 0.45, pos: [-0.95, 0.64, 2.9 + zPad * 0.6], look: [0.75, 0.18, 1.48], fov: 36 },
+      // One swing side-on so the gaps between layers show
+      { t: 0.52, pos: obl, look: [-0.5, 1.2, -1.2], fov: 42 },
+      { t: 0.74, pos: oblEnd, look: [-0.5, 1.2, -1.2], fov: 42 },
+      // Hidden behind the blackout: back to the opening frame
+      { t: 0.8, pos: [0.25, 1.0, 7.6 + zPad], look: [0.0, 0.72, 0.3], fov: 38 },
+      { t: 1.0, pos: [0.25, 1.0, 7.6 + zPad], look: [0.0, 0.72, 0.3], fov: 38 },
     ];
 
     const targetFov = sampleCamera(keyframes, p, TMP_POS, TMP_LOOK);
