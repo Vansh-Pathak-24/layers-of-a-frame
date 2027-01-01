@@ -49,7 +49,7 @@ export function createFlakeTexture(): THREE.CanvasTexture {
   });
 }
 
-/** Water streaks + one peeling plaster patch, painted over the brick plate (14 x 7 units). */
+/** Water streaks, painted over the brick plate (14 x 7 units). */
 function createWallStainTexture(): THREE.CanvasTexture {
   const r = rng(7);
   return canvasTexture(1024, 512, (ctx) => {
@@ -78,52 +78,6 @@ function createWallStainTexture(): THREE.CanvasTexture {
     damp.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = damp;
     ctx.fillRect(0, 340, 1024, 172);
-
-    // Peeling plaster patch (world x ~ 2.6, y ~ 2.4)
-    const cx = 702;
-    const cy = 336;
-    const poly = (scale: number, jitter: number, seed: number) => {
-      const rr = rng(seed);
-      const pts: Array<[number, number]> = [];
-      const n = 13;
-      for (let i = 0; i < n; i++) {
-        const a = (i / n) * Math.PI * 2;
-        const rad = 70 * scale * (1 - jitter + rr() * jitter * 2);
-        pts.push([cx + Math.cos(a) * rad * 0.9, cy + Math.sin(a) * rad * 1.15]);
-      }
-      return pts;
-    };
-    const draw = (pts: Array<[number, number]>) => {
-      ctx.beginPath();
-      pts.forEach(([x, y], i) => (i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y)));
-      ctx.closePath();
-    };
-    draw(poly(1.0, 0.32, 21));
-    ctx.fillStyle = 'rgba(96,94,88,0.42)';
-    ctx.fill();
-    ctx.lineWidth = 2;
-    ctx.strokeStyle = 'rgba(16,14,12,0.3)';
-    ctx.stroke();
-    draw(poly(0.62, 0.4, 33));
-    ctx.fillStyle = 'rgba(30,18,14,0.4)';
-    ctx.fill();
-    // curling flap
-    ctx.beginPath();
-    ctx.moveTo(cx - 20, cy - 70);
-    ctx.lineTo(cx + 34, cy - 60);
-    ctx.lineTo(cx + 6, cy - 16);
-    ctx.closePath();
-    ctx.fillStyle = 'rgba(140,137,128,0.4)';
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(10,9,8,0.3)';
-    ctx.lineWidth = 2;
-    ctx.stroke();
-    // drip below the patch
-    const drip = ctx.createLinearGradient(0, cy + 70, 0, cy + 230);
-    drip.addColorStop(0, 'rgba(8,8,7,0.5)');
-    drip.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = drip;
-    ctx.fillRect(cx - 7, cy + 70, 14, 160);
   });
 }
 
@@ -183,7 +137,7 @@ export function WallDetails() {
   );
 }
 
-/** Scrapes under the rockers, wet footprints and a drag smear. Plane covers x -4..4, z -2..6. */
+/** Cracked concrete and wet footprints. Plane covers x -4..4, z -2..6. */
 function createFloorTexture(): THREE.CanvasTexture {
   const r = rng(13);
   const S = 128; // px per world unit
@@ -192,44 +146,41 @@ function createFloorTexture(): THREE.CanvasTexture {
   return canvasTexture(1024, 1024, (ctx) => {
     ctx.lineCap = 'round';
 
-    // Drag smear from the blanket toward the chair
-    ctx.strokeStyle = 'rgba(0,0,0,0.3)';
-    ctx.lineWidth = 30;
-    ctx.beginPath();
-    ctx.moveTo(px(-2.7), pz(1.3));
-    ctx.bezierCurveTo(px(-2.2), pz(1.0), px(-1.8), pz(0.7), px(-1.35), pz(0.55));
-    ctx.stroke();
-    ctx.lineWidth = 12;
-    ctx.strokeStyle = 'rgba(0,0,0,0.22)';
-    ctx.stroke();
-
-    // Scrape marks under the rockers (chair at -0.45, -0.45, yaw 0.44)
-    const yaw = 0.44;
-    const dir = [Math.sin(yaw), Math.cos(yaw)];
-    const perp = [Math.cos(yaw), -Math.sin(yaw)];
-    for (const off of [-0.24, 0.24]) {
-      for (let k = 0; k < 4; k++) {
-        const j = (r() - 0.5) * 0.05;
-        const a = 0.55 + r() * 0.2;
-        const x0 = -0.45 + perp[0] * (off + j) - dir[0] * a;
-        const z0 = -0.45 + perp[1] * (off + j) - dir[1] * a;
-        const x1 = -0.45 + perp[0] * (off + j) + dir[0] * (a + 0.1);
-        const z1 = -0.45 + perp[1] * (off + j) + dir[1] * (a + 0.1);
-        ctx.strokeStyle = `rgba(205,210,210,${0.1 + r() * 0.16})`;
-        ctx.lineWidth = 1 + r() * 1.4;
-        ctx.beginPath();
-        ctx.moveTo(px(x0), pz(z0));
-        ctx.lineTo(px(x1), pz(z1));
-        ctx.stroke();
+    // Cracked concrete: long jagged fractures with branches
+    const crack = (sx: number, sy: number, ang: number, len: number, w: number, depth: number) => {
+      const pts: Array<[number, number]> = [[sx, sy]];
+      let cx = sx;
+      let cy = sy;
+      let a = ang;
+      const step = 16;
+      const n = Math.floor(len / step);
+      const branches: Array<[number, number, number]> = [];
+      for (let i = 0; i < n; i++) {
+        a += (r() - 0.5) * 0.8;
+        cx += Math.cos(a) * step;
+        cy += Math.sin(a) * step;
+        pts.push([cx, cy]);
+        if (depth < 2 && r() < 0.14) branches.push([cx, cy, a + (r() < 0.5 ? 1 : -1) * (0.5 + r() * 0.6)]);
       }
+      const line = () => {
+        ctx.beginPath();
+        pts.forEach(([x, y], i) => (i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y)));
+        ctx.stroke();
+      };
+      ctx.strokeStyle = 'rgba(190,196,196,0.14)';
+      ctx.lineWidth = w + 2.5;
+      ctx.save();
+      ctx.translate(1.5, 1.5);
+      line();
+      ctx.restore();
+      ctx.strokeStyle = 'rgba(0,0,0,0.78)';
+      ctx.lineWidth = w;
+      line();
+      for (const [bx, by, ba] of branches) crack(bx, by, ba, len * (0.3 + r() * 0.3), Math.max(1, w * 0.6), depth + 1);
+    };
+    for (let i = 0; i < 9; i++) {
+      crack(60 + r() * 900, 60 + r() * 900, r() * Math.PI * 2, 380 + r() * 420, 2.6 + r() * 1.4, 0);
     }
-    // one hard skid where the chair was shoved
-    ctx.strokeStyle = 'rgba(0,0,0,0.45)';
-    ctx.lineWidth = 5;
-    ctx.beginPath();
-    ctx.moveTo(px(-0.1), pz(-0.95));
-    ctx.lineTo(px(-0.7), pz(0.2));
-    ctx.stroke();
 
     // Wet footprints leading from the doorway (-2.85, -1.4) to the chair
     const from = [-2.85, -1.2];
@@ -268,7 +219,7 @@ export function FloorDecals() {
       new THREE.MeshStandardMaterial({
         map,
         transparent: true,
-        roughness: 0.22,
+        roughness: 0.6,
         metalness: 0,
         depthWrite: false,
         polygonOffset: true,
