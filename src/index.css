@@ -1,9 +1,9 @@
 @import "tailwindcss";
 
 @theme {
-  --font-display: "Instrument Serif", Georgia, serif;
+  --font-display: "IM Fell English", Georgia, serif;
   --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
-  --font-sans: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Courier Prime", "Courier New", ui-monospace, monospace;
 }
 
 @layer base {
@@ -32,4 +32,17 @@
     rgba(0, 0, 0, 0.58) 82%,
     rgba(0, 0, 0, 0.92) 100%
   );
+}
+
+/* Fragments flicker in like a bad signal */
+@keyframes fragment-in {
+  0% { opacity: 0; }
+  14% { opacity: 0.9; }
+  20% { opacity: 0.15; }
+  30% { opacity: 0.85; }
+  38% { opacity: 0.35; }
+  100% { opacity: 1; }
+}
+.fragment {
+  animation: fragment-in 1.2s linear both;
 }
