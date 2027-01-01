@@ -51,51 +51,42 @@ export function AboutOverlay({ open, onClose }: AboutOverlayProps) {
             FRAME
           </h2>
 
-          <span className="block h-[1px] w-12 bg-[#eceae2]/25" />
-
-          <div className="space-y-6 font-sans text-[14px] font-light leading-[1.8] tracking-[0.01em] text-[#eceae2]/72 sm:text-[15px]">
+          <div className="space-y-6 font-sans text-[14px] leading-[1.8] tracking-[0.01em] text-[#eceae2]/75 sm:text-[15px]">
             <p>
-              This piece pulls a single post-incident film still apart along depth. An empty
-              rocking chair still moving on its own, a toppled CRT bleeding pale static across
-              cracked concrete, damp masonry holding the silence, and fallout ash drifting through
-              a single beam — separating the invisible craft that normally disappears inside one
-              finished shot.
+              i made this to see how far a browser can go with 3d. it's one film shot pulled apart into
+              its layers - the hero, the background, the lighting and the particles - because that's the
+              work nobody sees once a shot looks finished.
             </p>
             <p>
-              I created this web experience to experiment with real-time 3D web integration —
-              pairing Three.js and React Three Fiber with custom GLSL shaders, physically based
-              lighting, and scroll-driven camera choreography inside a single zero-scroll viewport.
+              it all runs live with three.js and react three fiber. scrolling moves the camera, the chair
+              keeps rocking by itself and the ash moves away when you move your mouse. it's an experiment,
+              not a finished thing, and i keep changing it.
             </p>
           </div>
         </div>
 
-        {/* Credit & links */}
-        <div className="flex flex-col gap-5 border-t border-white/12 pt-6 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <p className="font-display text-[22px] italic tracking-[0.04em] text-[#eceae2]/90 [text-shadow:0_0_20px_rgba(204,232,242,0.14)]">
-              created by ha1kan
-            </p>
-            <p className="mt-0.5 font-sans text-[12px] font-light tracking-[0.04em] text-[#eceae2]/50">
-              Vansh Pathak
-            </p>
-          </div>
+        {/* Credit */}
+        <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+          <p className="font-display text-[22px] italic tracking-[0.04em] text-[#eceae2]/90 [text-shadow:0_0_20px_rgba(204,232,242,0.14)]">
+            created by ha1kan
+          </p>
 
           <div className="flex flex-wrap items-center gap-6 font-display text-[17px] italic tracking-[0.05em] text-[#eceae2]/75">
+            <a
+              href="https://ha1a.dev"
+              target="_blank"
+              rel="noreferrer"
+              className="transition-colors hover:text-white"
+            >
+              portfolio ↗
+            </a>
             <a
               href="https://github.com/Vansh-Pathak-24"
               target="_blank"
               rel="noreferrer"
-              className="border-b border-white/25 pb-0.5 transition-colors hover:border-white hover:text-white"
+              className="transition-colors hover:text-white"
             >
-              github profile ↗
-            </a>
-            <a
-              href="https://github.com/Vansh-Pathak-24/layers-of-a-frame"
-              target="_blank"
-              rel="noreferrer"
-              className="border-b border-white/25 pb-0.5 transition-colors hover:border-white hover:text-white"
-            >
-              source code ↗
+              github ↗
             </a>
           </div>
         </div>

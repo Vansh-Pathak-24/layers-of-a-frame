@@ -7,25 +7,44 @@ interface CinemaHUDProps {
 }
 
 interface StageFragment {
-  text: string;
+  title: string;
+  body: string;
   pos: string;
 }
 
 // Same stops as DETENTS in useVirtualScroll
 const PROGRESS_DETENTS: Array<{ stage: StageIndex; value: number; label: string }> = [
-  { stage: 0, value: 0.0, label: 'Static' },
-  { stage: 1, value: 0.22, label: 'The chair' },
-  { stage: 2, value: 0.42, label: 'The set' },
-  { stage: 3, value: 0.66, label: 'Layers' },
-  { stage: 4, value: 0.86, label: 'Blackout' },
-  { stage: 5, value: 1.0, label: 'Final frame' },
+  { stage: 0, value: 0.0, label: 'Title' },
+  { stage: 1, value: 0.2, label: 'Hero' },
+  { stage: 2, value: 0.36, label: 'Background' },
+  { stage: 3, value: 0.52, label: 'Lighting' },
+  { stage: 4, value: 0.68, label: 'Particles' },
+  { stage: 5, value: 0.86, label: 'Blackout' },
+  { stage: 6, value: 1.0, label: 'Final frame' },
 ];
 
-// Short fragments, no explanations. The blackout (stage 4) stays silent on purpose.
+// Each stop explains one layer of the frame. The blackout (stage 5) stays silent.
 const STAGE_FRAGMENTS: Partial<Record<StageIndex, StageFragment>> = {
-  1: { text: 'The chair was still moving.', pos: 'left-7 right-7 bottom-[14vh] sm:right-auto sm:left-[9vw] sm:bottom-auto sm:top-[26vh]' },
-  2: { text: '03:12. Signal lost.', pos: 'left-7 right-7 bottom-[14vh] sm:right-auto sm:left-[9vw] sm:bottom-auto sm:top-[26vh]' },
-  3: { text: 'Nobody else had a key.', pos: 'left-7 right-7 bottom-[14vh] sm:right-auto sm:left-[9vw] sm:bottom-[18vh]' },
+  1: {
+    title: 'The Hero',
+    body: 'The rocking chair and the fallen CRT. Whatever the shot is actually about.',
+    pos: 'left-7 right-7 bottom-[14vh] sm:right-auto sm:left-[9vw] sm:bottom-auto sm:top-[26vh]',
+  },
+  2: {
+    title: 'The Background',
+    body: 'Brick wall, stained plaster, a dark doorway and cracked concrete. The room everything sits in.',
+    pos: 'left-7 right-7 bottom-[14vh] sm:left-auto sm:right-[8vw] sm:bottom-[18vh]',
+  },
+  3: {
+    title: 'The Lighting',
+    body: 'One key from above, a cold rim on the chair and a soft haze in the beam. It decides what you get to see.',
+    pos: 'left-7 right-7 bottom-[14vh] sm:right-auto sm:left-[9vw] sm:bottom-[18vh]',
+  },
+  4: {
+    title: 'The Particles',
+    body: 'Ash drifting through the air, moving away from your cursor. Easy to miss, and it makes the air feel real.',
+    pos: 'left-7 right-7 bottom-[14vh] sm:left-auto sm:right-[8vw] sm:bottom-auto sm:top-[26vh]',
+  },
 };
 
 const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
@@ -33,9 +52,6 @@ const smooth = (a: number, b: number, x: number) => {
   const t = clamp01((x - a) / (b - a));
   return t * t * (3 - 2 * t);
 };
-
-const TC_START_SECONDS = 3 * 3600 + 11 * 60 + 48; // 03:11:48, a little before "03:12"
-const pad2 = (n: number) => String(n).padStart(2, '0');
 
 export function CinemaHUD({ activeStage }: CinemaHUDProps) {
   const topBarRef = useRef<HTMLDivElement>(null);
@@ -45,7 +61,6 @@ export function CinemaHUD({ activeStage }: CinemaHUDProps) {
   const closeWrapRef = useRef<HTMLDivElement>(null);
   const cardParallaxRef = useRef<HTMLDivElement>(null);
   const progressFillRef = useRef<HTMLDivElement>(null);
-  const timecodeRef = useRef<HTMLSpanElement>(null);
 
   const [aboutOpen, setAboutOpen] = useState(false);
 
@@ -61,7 +76,6 @@ export function CinemaHUD({ activeStage }: CinemaHUDProps) {
   useEffect(() => {
     let rafId = 0;
     const start = performance.now();
-    let lastTc = '';
 
     const tick = () => {
       const now = performance.now();
@@ -80,18 +94,6 @@ export function CinemaHUD({ activeStage }: CinemaHUDProps) {
 
       if (progressFillRef.current) {
         progressFillRef.current.style.transform = `scaleY(${clamp01(p).toFixed(4)})`;
-      }
-
-      // Running timecode
-      if (timecodeRef.current) {
-        const elapsed = (now - start) / 1000;
-        const total = TC_START_SECONDS + Math.floor(elapsed);
-        const frames = Math.floor((elapsed % 1) * 24);
-        const tc = `${pad2(Math.floor(total / 3600) % 24)}:${pad2(Math.floor(total / 60) % 60)}:${pad2(total % 60)}:${pad2(frames)}`;
-        if (tc !== lastTc) {
-          timecodeRef.current.textContent = tc;
-          lastTc = tc;
-        }
       }
 
       // Opening title: flickers in out of the dark, then dissolves as the camera pushes in
@@ -158,15 +160,6 @@ export function CinemaHUD({ activeStage }: CinemaHUDProps) {
         ha1kan
       </button>
 
-      {/* Running timecode */}
-      <span
-        ref={timecodeRef}
-        aria-hidden
-        className={`fixed left-1/2 top-[22px] z-30 -translate-x-1/2 font-mono text-[10px] tabular-nums tracking-[0.2em] text-[#eceae2]/45 sm:top-[30px] sm:text-[11px] ${textShadow}`}
-      >
-        03:11:48:00
-      </span>
-
       <button
         type="button"
         onClick={() => setAboutOpen(true)}
@@ -231,7 +224,7 @@ export function CinemaHUD({ activeStage }: CinemaHUDProps) {
         <h2
           className={`font-display text-[clamp(2.2rem,6.4vw,5.2rem)] font-normal italic leading-[0.95] tracking-[-0.01em] text-[#eceae2] ${textShadow}`}
         >
-          You were in the frame.
+          All layers make one shot.
         </h2>
       </div>
 
@@ -243,12 +236,14 @@ export function CinemaHUD({ activeStage }: CinemaHUDProps) {
       >
         <div ref={cardParallaxRef} className="will-change-transform">
           {fragment && (
-            <p
-              key={activeStage}
-              className={`fragment max-w-[300px] font-sans text-[14px] leading-[1.6] tracking-[0.04em] text-[#eceae2]/80 sm:text-[15px] ${textShadow}`}
-            >
-              {fragment.text}
-            </p>
+            <div key={activeStage} className="fragment max-w-[300px]">
+              <h3 className={`font-display text-[30px] font-normal leading-[1] tracking-[-0.01em] text-[#eceae2] sm:text-[38px] ${textShadow}`}>
+                {fragment.title}
+              </h3>
+              <p className={`mt-3 font-sans text-[13px] leading-[1.65] tracking-[0.02em] text-[#eceae2]/75 sm:text-[14px] ${textShadow}`}>
+                {fragment.body}
+              </p>
+            </div>
           )}
         </div>
       </div>
