@@ -1,5 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
-import { AboutOverlay } from './AboutOverlay';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { sceneRef, setTargetProgress, type StageIndex } from '../state/sceneStore';
 
 interface CinemaHUDProps {
@@ -46,6 +45,8 @@ const STAGE_FRAGMENTS: Partial<Record<StageIndex, StageFragment>> = {
     pos: 'left-7 right-7 bottom-[14vh] sm:left-auto sm:right-[8vw] sm:bottom-auto sm:top-[26vh]',
   },
 };
+
+const AboutOverlay = lazy(() => import('./AboutOverlay').then((m) => ({ default: m.AboutOverlay })));
 
 const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
 const smooth = (a: number, b: number, x: number) => {
@@ -248,7 +249,11 @@ export function CinemaHUD({ activeStage }: CinemaHUDProps) {
         </div>
       </div>
 
-      <AboutOverlay open={aboutOpen} onClose={() => setAboutOpen(false)} />
+      {aboutOpen && (
+        <Suspense fallback={null}>
+          <AboutOverlay open={aboutOpen} onClose={() => setAboutOpen(false)} />
+        </Suspense>
+      )}
     </div>
   );
 }

@@ -2,7 +2,7 @@ import type { LayerId } from '../state/sceneStore';
 
 export interface LayerConfig {
   id: LayerId;
-  /** Exact Blender group / Empty name used by GlbSceneSlot */
+  /** Name of the scene group for this layer */
   groupName: 'L01_BG' | 'L02_SUBJECT' | 'L03_FX' | 'L04_LIGHT' | 'L05_FG';
   code: string;
   label: string;
@@ -136,20 +136,4 @@ export function computeLayerZ(layerId: LayerId, progress: number): number {
     return -startZ * Math.sin(bounceT * Math.PI * 2.5) * Math.exp(-bounceT * 5.2) * 0.12;
   }
   return sampleKeyframes(LAYER_KEYFRAMES[layerId], p);
-}
-
-/**
- * Returns the normalized layer separation factor (0 = stacked frame, 1 = fully split).
- * Kept for compatibility with GlbSceneSlot.
- */
-export function computeSeparationFactor(progress: number): number {
-  if (progress < 0.14) return smoothstep(0.0, 0.14, progress);
-  if (progress < 0.88) return 1;
-  if (progress < 0.99) {
-    const localT = clamp01((progress - 0.88) / 0.11);
-    if (localT < 0.45) return 1 - easeInExpo(localT / 0.45);
-    const bounceT = (localT - 0.45) / 0.55;
-    return -Math.sin(bounceT * Math.PI * 2.5) * Math.exp(-bounceT * 5.2) * 0.12;
-  }
-  return 0;
 }
