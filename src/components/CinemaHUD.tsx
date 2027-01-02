@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { SoundToggle } from './SoundToggle';
 import { sceneRef, setTargetProgress, type StageIndex } from '../state/sceneStore';
 
 interface CinemaHUDProps {
@@ -248,6 +249,8 @@ export function CinemaHUD({ activeStage }: CinemaHUDProps) {
           )}
         </div>
       </div>
+
+      <SoundToggle />
 
       {aboutOpen && (
         <Suspense fallback={null}>
